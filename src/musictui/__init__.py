@@ -471,7 +471,7 @@ def export_to_lilypond(file : str, string : str) -> None:
     with open(lilypond_file, "w", encoding="utf-8") as myfile:
         myfile.write(string)
 
-    subprocess.call(["sh", "./makeLilypond.sh", lilypond_file])
+    subprocess.call(["sh", "./src/musictui/makeLilypond.sh",  lilypond_file])
 
 def undo(proj : Project):
     """Revert to the previous state, including current bar, chord and note"""
