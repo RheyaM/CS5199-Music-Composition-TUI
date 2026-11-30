@@ -1,9 +1,9 @@
 """Importing regex module"""
 import re
-from Objects.Bar import Bar
-from Objects.Chord import Chord
-from Project import Project
-from Exceptions import InvalidCharException, NoLengthGivenException
+from .Objects.Bar import Bar
+from .Objects.Chord import Chord
+from .Project import Project
+from .Exceptions import InvalidCharException, NoLengthGivenException
 
 class Representation:
     """Class for converting score to strings and vice versa"""

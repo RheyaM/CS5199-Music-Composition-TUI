@@ -1,5 +1,5 @@
-from Objects.Bar import Bar
-from Objects.Chord import Chord
+from .Objects.Bar import Bar
+from .Objects.Chord import Chord
 
 class Project:
     """Project class containing a project, its score, and its characteristics"""

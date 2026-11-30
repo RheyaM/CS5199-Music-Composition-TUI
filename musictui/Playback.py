@@ -2,7 +2,7 @@
 import music
 import pygame
 from pygame import mixer
-from Objects.Bar import Bar
+from .Objects.Bar import Bar
 
 class Playback:
     """Class for creating and playing .wav files"""

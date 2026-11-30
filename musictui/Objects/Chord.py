@@ -1,4 +1,4 @@
-from Objects.Note import Note
+from .Note import Note
 
 class Chord:
     """Class for Chord objects"""

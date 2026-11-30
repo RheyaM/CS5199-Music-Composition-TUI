@@ -1,4 +1,4 @@
-from Objects.Chord import Chord
+from .Chord import Chord
 class Bar:
     """Class for Bar objects"""
     def __init__(self, y, beats):

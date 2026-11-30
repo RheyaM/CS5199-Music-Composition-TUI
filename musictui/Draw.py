@@ -2,8 +2,7 @@
 import curses
 from curses.textpad import rectangle
 import math
-
-from Objects.Chord import Chord
+from .Objects.Chord import Chord
 
 
 class Draw:

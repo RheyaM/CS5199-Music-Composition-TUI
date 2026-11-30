@@ -18,7 +18,7 @@ class Note:
 
     def flat(self):
         """Return True if the note is flat"""
-        if self.attribute == "sharp":
+        if self.attribute == "flat":
             return True
         return False
 

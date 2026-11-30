@@ -1,4 +1,3 @@
-"""Python module providing screen painting and window creation functionality"""
 import curses
 import subprocess
 import sys
@@ -7,14 +6,14 @@ from curses import wrapper
 from curses.textpad import Textbox, rectangle
 from cursesmenu import CursesMenu
 from cursesmenu.items import ExitItem, SubmenuItem
-from Objects.Bar import Bar
-from Objects.Chord import Chord
-from Objects.Note import Note
-from Draw import Draw
-from Project import Project
-from Representation import Representation
-from Playback import Playback
-from Exceptions import InvalidCharException, ExitTextBoxException, NoLengthGivenException
+from .Objects.Bar import Bar
+from .Representation import Representation
+from .Objects.Chord import Chord
+from .Objects.Note import Note
+from .Draw import Draw
+from .Project import Project
+from .Playback import Playback
+from .Exceptions import InvalidCharException, ExitTextBoxException, NoLengthGivenException
 
 # MIDDLE_C determines the x-coordinates of many features (rests, notes, treble clef, etc.)
 # This allows easier adjustment of fixed coordinates if the maximum size of the stave is changes
