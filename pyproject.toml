@@ -1,0 +1,21 @@
+[project]
+name = "musictui"
+version = "2026.1.0"
+description = "A text-based user interface for music notation composing."
+readme = "README.md"
+authors = [
+    { name = "Rheya Monerasinghe", email = "rm387@st-andrews.ac.uk" }
+]
+requires-python = ">=3.11"
+dependencies = ["curses-menu", "music", "pygame"]
+
+[project.scripts]
+musictui = "musictui:main"
+
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "Objects"
+namespace = true
