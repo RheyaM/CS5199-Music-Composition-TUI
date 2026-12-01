@@ -4,6 +4,9 @@ from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Project import Project
 from .Exceptions import InvalidCharException, NoLengthGivenException
+from pathlib import Path
+from musicscore import Part, Score, Chord
+from .Playback import Playback
 
 class Representation:
     """Class for converting score to strings and vice versa"""
@@ -361,4 +364,22 @@ class Representation:
 
 
         return string + "}}"
-                
+
+    @staticmethod
+    def score_to_xml(proj : Project):
+        s = Score(title="MusicTUI Project")
+        p = s.add_child(Part('hw2', name='HW2'))
+
+        score = proj.score
+        for bar in score:
+            for chord in bar.chords:
+                note_pitches = Playback.chord_to_pitches(chord, "C Major")
+                if note_pitches[0] is None:
+                    p.add_chord(Chord(0, chord.length))
+                else:
+                    standardised_list = [pitch + 69 for pitch in note_pitches]
+                    p.add_chord(Chord(standardised_list, chord.length))
+
+        xml_path = Path(__file__).with_suffix('.xml')
+        s.export_xml(xml_path)
+                        

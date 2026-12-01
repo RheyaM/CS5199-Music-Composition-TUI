@@ -76,6 +76,7 @@ def main(stdscr : curses.window) -> None:
     while True:
 
         char : chr = stdscr.getkey()
+        open("keylog.txt", "a", encoding="utf-8").write("\n" + char)
         change_made : bool = True
 
         match char:
@@ -177,6 +178,9 @@ def main(stdscr : curses.window) -> None:
                 proj = clear_all()
                 reset_currents(proj)
 
+            case "j":
+                Representation.score_to_xml(proj)
+
             case "KEY_RESIZE":
                 stdscr_height, stdscr_width = stdscr.getmaxyx()
 
@@ -207,7 +211,7 @@ def main(stdscr : curses.window) -> None:
                     shift_visible(proj.score, len(pads) - 1)
 
                 else:
-                    stave_pad.addstr(0, 0, char)
+                    open("log.txt", "a").write("\nunknown char input: " + str(char))
 
         navigate_to_note(pads[proj.get_pad_index(current_bar)])
 
@@ -232,7 +236,7 @@ def main(stdscr : curses.window) -> None:
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
 
-        open("keylog.txt", "a", encoding="utf-8").write("\n" + char)
+        
 
 def reset_currents(proj : Project):
     """Reset the current note to the first of the score"""
