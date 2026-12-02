@@ -5,7 +5,8 @@ from .Objects.Chord import Chord
 from .Project import Project
 from .Exceptions import InvalidCharException, NoLengthGivenException
 from pathlib import Path
-from musicscore import Part, Score, Chord
+from musicscore import Part, Score
+from musicscore import Chord as Musicscore_Chord
 from .Playback import Playback
 
 class Representation:
@@ -375,10 +376,10 @@ class Representation:
             for chord in bar.chords:
                 note_pitches = Playback.chord_to_pitches(chord, "C Major")
                 if note_pitches[0] is None:
-                    p.add_chord(Chord(0, chord.length))
+                    p.add_chord(Musicscore_Chord(0, chord.length))
                 else:
                     standardised_list = [pitch + 69 for pitch in note_pitches]
-                    p.add_chord(Chord(standardised_list, chord.length))
+                    p.add_chord(Musicscore_Chord(standardised_list, chord.length))
 
         xml_path = Path(__file__).with_suffix('.xml')
         s.export_xml(xml_path)
