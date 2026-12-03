@@ -333,6 +333,7 @@ def string_mode(proj, stdscr):
                 stdscr, stdscr_height - 8, "No length given"
             )
 
+    # TODO: rather than resetting currents, just shift the visible pads if current bar has changed
     reset_currents(proj)
 
     for bar in proj.score:
@@ -341,6 +342,7 @@ def string_mode(proj, stdscr):
     redo_all_pads(proj.score)
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+    shift_visible(proj.score, 0)
     refresh_visible_pads(proj.score, stdscr)
 
     curses.curs_set(0)
@@ -664,6 +666,10 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
 
     x: int = 0
 
+    open("log.txt", "a").write("\npads: " + str([b.pad for b in score]))
+    open("log.txt", "a").write("\nvisible: " + str(visible))
+
+
     # Refresh all visible staves
     for index in visible:
         pad: curses.window = pads[index]
@@ -684,14 +690,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         pad: curses.window = pads[visible[-1] + 1]
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
-        pad.refresh(
-            top,
-            0,
-            x,
-            0,
-            min(x + (bottom - top) + 1, stdscr_height - 7),
-            stdscr_width - 2,
-        )
+        pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2)
 
     else:
         for i in range(x, stdscr_height - 6):
