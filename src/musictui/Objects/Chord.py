@@ -1,7 +1,9 @@
 from .Note import Note
 
+
 class Chord:
     """Class for Chord objects"""
+
     def __init__(self, pitch, length, y):
         self.y = y
         self.length = length
@@ -16,7 +18,7 @@ class Chord:
 
         self.tie = False
 
-    def add_note(self, pitch : int) -> Note:
+    def add_note(self, pitch: int) -> Note:
         """Add a note to the chord"""
         if self.rest:
             self.notes = []
@@ -24,11 +26,11 @@ class Chord:
 
         new_note = Note(pitch)
         self.notes.append(new_note)
-        self.notes = sorted(self.notes, key = lambda x: x.pitch)
+        self.notes = sorted(self.notes, key=lambda x: x.pitch)
 
         return new_note
 
-    def remove_note(self, note : Note) -> Note:
+    def remove_note(self, note: Note) -> Note:
         """Remove a note from the chord"""
         if self.rest:
             return
@@ -51,7 +53,7 @@ class Chord:
         """Toggle boolean value of self.accent"""
         self.accent = not self.accent
 
-    def replace_chord(self, pitch : int) -> Note:
+    def replace_chord(self, pitch: int) -> Note:
         """Replace the current chord with a single note"""
         self.notes = [Note(pitch)]
         self.staccato = False
@@ -59,7 +61,7 @@ class Chord:
 
         return self.notes[0]
 
-    def get_other_note(self, note : Note, change : int) -> Note:
+    def get_other_note(self, note: Note, change: int) -> Note:
         """Get the next note in a chord in the given direction"""
 
         current_index = self.notes.index(note)
@@ -76,7 +78,7 @@ class Chord:
 
     def duplicate_chord(self):
         """Return a copy of the chord"""
-        new_chord : Chord = Chord(-1, self.length, self.y)
+        new_chord: Chord = Chord(-1, self.length, self.y)
         new_chord.notes = []
 
         for note in self.notes:
@@ -87,4 +89,3 @@ class Chord:
         new_chord.rest = self.rest
 
         return new_chord
-    

@@ -1,4 +1,5 @@
 """Importing regex module"""
+
 import re
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
@@ -9,28 +10,44 @@ from musicscore import Part, Score
 from musicscore import Chord as Musicscore_Chord
 from .Playback import Playback
 
+
 class Representation:
     """Class for converting score to strings and vice versa"""
 
-    MIDDLE_C : int = 9
+    MIDDLE_C: int = 9
 
-    NOTE_DICT : dict = {"c": MIDDLE_C + 7, "d": MIDDLE_C + 6,  "e": MIDDLE_C + 5, "f": MIDDLE_C + 4,
-                        "g": MIDDLE_C + 3, "a": MIDDLE_C + 2, "b": MIDDLE_C + 1}
+    NOTE_DICT: dict = {
+        "c": MIDDLE_C + 7,
+        "d": MIDDLE_C + 6,
+        "e": MIDDLE_C + 5,
+        "f": MIDDLE_C + 4,
+        "g": MIDDLE_C + 3,
+        "a": MIDDLE_C + 2,
+        "b": MIDDLE_C + 1,
+    }
     PITCH_DICT = {v: k for k, v in NOTE_DICT.items()}
 
-    KEY_TO_NOTES : dict = {"C Major": [], "G Major": ["f"], "D Major": ["f", "c"],
-                    "A Major": ["f", "c", "g"], "E Major": ["f", "c", "g", "d"],
-                    "B Major": ["f", "c", "g", "d", "a"], 
-                    "F# Major": ["f", "c", "g", "d", "a", "e"],
-                    "Db Major": ["b", "e", "a", "d", "g"], "Ab Major": ["b", "e", "a", "d"], 
-                    "Eb Major": ["b", "e", "a"], "Bb Major": ["b", "e"], "F Major": ["b"]}
+    KEY_TO_NOTES: dict = {
+        "C Major": [],
+        "G Major": ["f"],
+        "D Major": ["f", "c"],
+        "A Major": ["f", "c", "g"],
+        "E Major": ["f", "c", "g", "d"],
+        "B Major": ["f", "c", "g", "d", "a"],
+        "F# Major": ["f", "c", "g", "d", "a", "e"],
+        "Db Major": ["b", "e", "a", "d", "g"],
+        "Ab Major": ["b", "e", "a", "d"],
+        "Eb Major": ["b", "e", "a"],
+        "Bb Major": ["b", "e"],
+        "F Major": ["b"],
+    }
 
     STAVE_HEIGHT = 26
 
     current_length = 0
 
     @staticmethod
-    def score_to_string(proj : Project):
+    def score_to_string(proj: Project):
         """Parsing the score list to a string"""
 
         score = proj.score
@@ -42,7 +59,6 @@ class Representation:
 
         for bar in score:
             for chord in bar.chords:
-
                 notestr = ""
 
                 for note in chord.notes:
@@ -108,7 +124,7 @@ class Representation:
         return note
 
     @staticmethod
-    def string_to_proj(string : str) -> Project:
+    def string_to_proj(string: str) -> Project:
         """Parse the given string and create score list"""
 
         score = []
@@ -117,7 +133,7 @@ class Representation:
 
         beats = int(re.search("B:(\d)\.", string).group(1))
 
-        notes = string[index + 1::]
+        notes = string[index + 1 : :]
 
         # While there are still bars to extract
         while len(notes) > 1:
@@ -131,8 +147,8 @@ class Representation:
         return proj
 
     @staticmethod
-    def extract_bar(substring : str, beats):
-        """Given a substring beginning with |, return the first bar extracted, 
+    def extract_bar(substring: str, beats):
+        """Given a substring beginning with |, return the first bar extracted,
         and the remaining substring containing the last |"""
 
         bar_notes = substring[1::]
@@ -140,7 +156,6 @@ class Representation:
         bar.empty_bar()
 
         while len(bar_notes) > 1:
-
             ch = bar_notes[0]
 
             if ch == "|":
@@ -153,7 +168,9 @@ class Representation:
             elif ch in Representation.NOTE_DICT or ch == "r":
                 [pitch, bar_notes] = Representation.get_chord_note(bar_notes)
 
-                [attribute, bar_notes] = Representation.extract_note_attributes(bar_notes)
+                [attribute, bar_notes] = Representation.extract_note_attributes(
+                    bar_notes
+                )
 
                 # Determining the length of the note
                 [length, bar_notes] = Representation.extract_length(bar_notes)
@@ -169,7 +186,9 @@ class Representation:
             Representation.current_length = chord.length
 
             # Extract and add on chord attributes. This happens for any number of notes in the chord
-            [chord_attributes, bar_notes] = Representation.extract_chord_attributes(bar_notes)
+            [chord_attributes, bar_notes] = Representation.extract_chord_attributes(
+                bar_notes
+            )
             if "!" in chord_attributes:
                 chord.staccato = True
             if "~" in chord_attributes:
@@ -183,7 +202,7 @@ class Representation:
         return [bar, bar_notes]
 
     @staticmethod
-    def extract_chord_attributes(substring : str):
+    def extract_chord_attributes(substring: str):
         """Extract chord specific attributes (staccato, accents, and ties)"""
 
         attributes = ["!", ">", "~"]
@@ -195,7 +214,6 @@ class Representation:
 
         return [chord_attributes, substring]
 
-
     @staticmethod
     def extract_length(substring):
         """Extract the length from a substring beginning with the length"""
@@ -204,8 +222,8 @@ class Representation:
 
         if length:
             if length.group(1)[0] == ".":
-                return [float(length.group(1)), substring[length.end(1)::]]
-            return [int(length.group(1)), substring[length.end(1)::]]
+                return [float(length.group(1)), substring[length.end(1) : :]]
+            return [int(length.group(1)), substring[length.end(1) : :]]
         if Representation.current_length == 0:
             raise NoLengthGivenException()
         return [Representation.current_length, substring]
@@ -220,7 +238,7 @@ class Representation:
             if indicators.group(1)[0] == ",":
                 number *= -1
 
-            return [number, substring[indicators.end(1)::]]
+            return [number, substring[indicators.end(1) : :]]
 
         return [0, substring]
 
@@ -231,7 +249,8 @@ class Representation:
         note = substring[0]
 
         [octave_indicators, substring] = Representation.extract_octave_indicators(
-            substring[1 : len(substring)])
+            substring[1 : len(substring)]
+        )
 
         if note in Representation.NOTE_DICT:
             pitch = Representation.NOTE_DICT[note]
@@ -250,7 +269,7 @@ class Representation:
         return [None, substring]
 
     @staticmethod
-    def extract_note_attributes(substring : str) -> list[str, str]:
+    def extract_note_attributes(substring: str) -> list[str, str]:
         """Extract note attributes (#, b, natural)"""
 
         if len(substring) == 0:
@@ -278,11 +297,10 @@ class Representation:
         chord = Chord(-1, 0, 0)
         chord.remove_note(chord.notes[0])
 
-        substring = substring[notes.start(1)::]
+        substring = substring[notes.start(1) : :]
         ch = substring[0]
 
         while ch != ">":
-
             [pitch, substring] = Representation.get_chord_note(substring[0::])
             note = chord.add_note(pitch)
 
@@ -303,13 +321,13 @@ class Representation:
         return [chord, substring]
 
     @staticmethod
-    def score_to_lilypond(proj : Project):
+    def score_to_lilypond(proj: Project):
         """Convert a score to lilypond notation"""
         score = proj.score
         beats = proj.beats
         key = proj.key
 
-        string = "\\version \"2.26.0\"{ \\fixed c' { \\numericTimeSignature "
+        string = '\\version "2.26.0"{ \\fixed c\' { \\numericTimeSignature '
 
         if proj.key[1] == "b" or proj.key == "F Major":
             to_make_sharp = []
@@ -327,7 +345,6 @@ class Representation:
 
         for bar in score:
             for chord in bar.chords:
-
                 chordstr = ""
                 for note in chord.notes:
                     notestr = Representation.pitch_to_note(note.pitch)
@@ -346,7 +363,9 @@ class Representation:
                 if chord.length < 1:
                     lilypond_length = int((1 / chord.length) * 4)
                 else:
-                    lilypond_length = { 1 : "4", 4 : "1", 3 : "2.", 2 : "2"}.get(chord.length)
+                    lilypond_length = {1: "4", 4: "1", 3: "2.", 2: "2"}.get(
+                        chord.length
+                    )
 
                 if lilypond_length != Representation.current_length:
                     chordstr += str(lilypond_length)
@@ -363,13 +382,12 @@ class Representation:
 
                 string += chordstr + " "
 
-
         return string + "}}"
 
     @staticmethod
-    def score_to_xml(proj : Project):
+    def score_to_xml(proj: Project):
         s = Score(title="MusicTUI Project")
-        p = s.add_child(Part('hw2', name='HW2'))
+        p = s.add_child(Part("hw2", name="HW2"))
 
         score = proj.score
         for bar in score:
@@ -381,6 +399,5 @@ class Representation:
                     standardised_list = [pitch + 69 for pitch in note_pitches]
                     p.add_chord(Musicscore_Chord(standardised_list, chord.length))
 
-        xml_path = Path(__file__).with_suffix('.xml')
+        xml_path = Path(__file__).with_suffix(".xml")
         s.export_xml(xml_path)
-                        

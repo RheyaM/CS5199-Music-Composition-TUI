@@ -1,8 +1,10 @@
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 
+
 class Project:
     """Project class containing a project, its score, and its characteristics"""
+
     def __init__(self):
         self.beats = 4
         self.score = [Bar(15, self.beats), Bar(41, self.beats)]
@@ -13,7 +15,6 @@ class Project:
         # self.current_chord = None
         # self.current_note = None
         # self.reset_currents()
-
 
     def get_current_coords(self):
         """Get the coordinates of the currently selected note"""
@@ -49,7 +50,7 @@ class Project:
             case "staccato":
                 self.current_chord.toggle_staccato()
 
-    def set_all_currents(self, bar : int, chord_index : int, note_index : int):
+    def set_all_currents(self, bar: int, chord_index: int, note_index: int):
         """Set the current bar, chord and note"""
         self.current_bar = bar
         self.current_chord = self.score[self.current_bar].chords[chord_index]
@@ -59,7 +60,7 @@ class Project:
         """Return the current bar object"""
         return self.score[bar_index]
 
-    def move_left(self, bar_index : int, chord : Chord) -> list[int, Chord]:
+    def move_left(self, bar_index: int, chord: Chord) -> list[int, Chord]:
         """Given a bar and chord, return the previous chord, regardless of which bar it's in"""
         # Check the current Bar
         prev_chord = self.score[bar_index].get_prev_chord(chord)
@@ -75,7 +76,7 @@ class Project:
         # If not, return None
         return [None, None]
 
-    def move_right(self, bar_index : int, chord : Chord) -> list[int, Chord]:
+    def move_right(self, bar_index: int, chord: Chord) -> list[int, Chord]:
         """Given a bar and chord, return the next chord along, regardless of which bar it's in"""
 
         # Check the current Bar

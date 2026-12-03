@@ -1,6 +1,6 @@
 class Note:
-    def __init__(self, pitch : int):
-        self.pitch = pitch #Integer (x-coord on the stave)
+    def __init__(self, pitch: int):
+        self.pitch = pitch  # Integer (x-coord on the stave)
         self.attribute = None
 
     def toggle_attribute(self, newattr):

@@ -1,27 +1,37 @@
 """Module for creating .wav files"""
+
 import music
 import pygame
 from pygame import mixer
 from .Objects.Bar import Bar
 
+
 class Playback:
     """Class for creating and playing .wav files"""
 
-    COORDS_TO_PITCH = { 0: 0, 1 : -2, 2 : -4, 3 : -5, 4 : -7, 5 : -9, 6 : -10}
+    COORDS_TO_PITCH = {0: 0, 1: -2, 2: -4, 3: -5, 4: -7, 5: -9, 6: -10}
 
-    KEYS : dict = {"C Major": [], "G Major": [6], "D Major": [6, 2],
-               "A Major": [6, 2, 5], "E Major": [6, 2, 5, 1],
-               "B Major": [6, 2, 5, 1, 4], "F# Major": [6, 2, 5, 1, 4, 0],
-               "Db Major": [3, 0, 4, 1, 5], "Ab Major": [3, 0, 4, 1], 
-               "Eb Major": [3, 0, 4], "Bb Major": [3, 0], "F Major": [3]}
+    KEYS: dict = {
+        "C Major": [],
+        "G Major": [6],
+        "D Major": [6, 2],
+        "A Major": [6, 2, 5],
+        "E Major": [6, 2, 5, 1],
+        "B Major": [6, 2, 5, 1, 4],
+        "F# Major": [6, 2, 5, 1, 4, 0],
+        "Db Major": [3, 0, 4, 1, 5],
+        "Ab Major": [3, 0, 4, 1],
+        "Eb Major": [3, 0, 4],
+        "Bb Major": [3, 0],
+        "F Major": [3],
+    }
 
     @staticmethod
     def create_audio(score, file, key):
         """Generate a .wav file from the given score and key"""
         chords = Playback.score_to_playback(score, key)
 
-        melody = music.horizontal_stack(*[music.adsr(sonic_vector=n)
-                                  for n in chords])
+        melody = music.horizontal_stack(*[music.adsr(sonic_vector=n) for n in chords])
 
         if file == "":
             file = "playback"
@@ -50,7 +60,7 @@ class Playback:
         return mixer.music.get_busy()
 
     @staticmethod
-    def score_to_playback(score : list[Bar], key):
+    def score_to_playback(score: list[Bar], key):
         """Generate sonic vectors for each chord in the score"""
 
         chord_list = []
@@ -64,7 +74,7 @@ class Playback:
         while index < len(chord_list):
             chord = chord_list[index]
 
-            length += (chord.length / 2)
+            length += chord.length / 2
 
             # If the current chord is a tie, add its length to the next chord
             if chord.tie:
@@ -110,8 +120,8 @@ class Playback:
             standardised = pitch - (to_multiply * 7)
             dict_pitch = Playback.COORDS_TO_PITCH[standardised]
 
-            dict_pitch -= (12 * to_multiply)
-            standardised = note.pitch - (7 * (note.pitch//7))
+            dict_pitch -= 12 * to_multiply
+            standardised = note.pitch - (7 * (note.pitch // 7))
 
             if note.attribute == "sharp":
                 dict_pitch += 1
@@ -128,4 +138,3 @@ class Playback:
             xvalues.append(dict_pitch)
 
         return xvalues
-    

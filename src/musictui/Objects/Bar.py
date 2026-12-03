@@ -1,6 +1,9 @@
 from .Chord import Chord
+
+
 class Bar:
     """Class for Bar objects"""
+
     def __init__(self, y, beats):
         # y coord of start of bar
         self.y = y
@@ -25,7 +28,7 @@ class Bar:
         for chord in self.chords:
             chord.shift_chord(change)
 
-    def get_next_chord(self, chord : Chord) -> Chord:
+    def get_next_chord(self, chord: Chord) -> Chord:
         """Get the next chord within the current bar"""
 
         index = self.chords.index(chord)
@@ -104,10 +107,9 @@ class Bar:
 
     def total_length(self) -> float:
         """Calculate total length of all chords in the bar"""
-        total : float = 0
+        total: float = 0
 
         for chord in self.chords:
             total += chord.length
 
         return total
-    

@@ -1,4 +1,3 @@
-
 import curses
 from curses.textpad import rectangle
 import math
@@ -8,21 +7,46 @@ from .Objects.Chord import Chord
 class Draw:
     """Class for drawing features onto screen"""
 
-    MIDDLE_C : int = 9
+    MIDDLE_C: int = 9
 
-    KEYS : dict = {"C Major": [], "G Major": [6], "D Major": [6, 9],
-                "A Major": [6, 9, 5], "E Major": [6, 9, 5, 8],
-                "B Major": [6, 9, 5, 8, 11], "F# Major": [6, 9, 5, 8, 11, 7],
-                "Db Major": [10, 7, 11, 8, 12], "Ab Major": [10, 7, 11, 8], 
-                "Eb Major": [10, 7, 11], "Bb Major": [10, 7], "F Major": [10]}
+    KEYS: dict = {
+        "C Major": [],
+        "G Major": [6],
+        "D Major": [6, 9],
+        "A Major": [6, 9, 5],
+        "E Major": [6, 9, 5, 8],
+        "B Major": [6, 9, 5, 8, 11],
+        "F# Major": [6, 9, 5, 8, 11, 7],
+        "Db Major": [10, 7, 11, 8, 12],
+        "Ab Major": [10, 7, 11, 8],
+        "Eb Major": [10, 7, 11],
+        "Bb Major": [10, 7],
+        "F Major": [10],
+    }
 
-    HINTS = {"q": "Quit", "s": "Save File", "S": "Save File As", "SHIFT-note": "Add Multiple Notes",
-             "Opt-Up/Down": "Change Pitch", "SHIFT-Up/Down": "Change Octave", 
-             "[": "Decrease Note Length", "]": "Increase Note Length", "!": "Staccato", 
-             ">": "Accent", "#": "Sharp", "-": "Flat", "n": "Natural", "z" : "Undo", 
-             "p" : "Play Score", "v" : "Pause Playback", "m" : "Export to PDF", 
-             "k" : "Project Settings", "0": "Clear All", "h" : "String Input Mode",
-             "CMMD-Left/Right": "Move to Beginning/End"}
+    HINTS = {
+        "q": "Quit",
+        "s": "Save File",
+        "S": "Save File As",
+        "SHIFT-note": "Add Multiple Notes",
+        "Opt-Up/Down": "Change Pitch",
+        "SHIFT-Up/Down": "Change Octave",
+        "[": "Decrease Note Length",
+        "]": "Increase Note Length",
+        "!": "Staccato",
+        ">": "Accent",
+        "#": "Sharp",
+        "-": "Flat",
+        "n": "Natural",
+        "z": "Undo",
+        "p": "Play Score",
+        "v": "Pause Playback",
+        "m": "Export to PDF",
+        "k": "Project Settings",
+        "0": "Clear All",
+        "h": "String Input Mode",
+        "CMMD-Left/Right": "Move to Beginning/End",
+    }
 
     @staticmethod
     def draw_treble(pad, x, y):
@@ -111,14 +135,13 @@ class Draw:
             pad.addstr(Draw.MIDDLE_C + 1, y, "▀▀•")
 
     @staticmethod
-    def draw_notes(pad : curses.window, chord : Chord) -> list[int]:
+    def draw_notes(pad: curses.window, chord: Chord) -> list[int]:
         """Draw a note onto the stave"""
         notes = chord.notes
         y = chord.y
         note_coords = []
 
         for note in notes:
-
             note_coords.append(note.pitch)
             if chord.length >= 2:
                 string = "❨❩"
@@ -146,14 +169,14 @@ class Draw:
 
         match note.attribute:
             case "sharp":
-                pad.addstr(x, y-1, "#")
+                pad.addstr(x, y - 1, "#")
             case "flat":
-                pad.addstr(x, y-1, "♭", curses.A_BOLD)
+                pad.addstr(x, y - 1, "♭", curses.A_BOLD)
             case "natural":
-                pad.addstr(x, y-1, "♮", curses.A_BOLD)
+                pad.addstr(x, y - 1, "♮", curses.A_BOLD)
 
         if chord.length == 3:
-            pad.addstr(x, y+2, "•")
+            pad.addstr(x, y + 2, "•")
 
     @staticmethod
     def draw_tie(pad, chord):
@@ -162,12 +185,11 @@ class Draw:
         x = chord.notes[-1].pitch
 
         linex = x + 1 if x > 5 else x - 1
-        chars = ["\\", "_",  "/"] if x > 5 else ["/", "▔",  "\\"]
+        chars = ["\\", "_", "/"] if x > 5 else ["/", "▔", "\\"]
         pad.addstr(linex, y + 1, chars[0])
         y += 1
 
         above = pad.instr(x, y + 1, 3).decode("utf-8")
-
 
         while above != "❨" and above != "⚪":
             pad.addstr(linex, y + 1, chars[1])
@@ -181,7 +203,7 @@ class Draw:
         """Empty the stave at the given y"""
         for x in range(0, 26):
             pad.addstr(x, y - 1, "    ")
-        for x in range (Draw.MIDDLE_C - 3, Draw.MIDDLE_C + 6, 2):
+        for x in range(Draw.MIDDLE_C - 3, Draw.MIDDLE_C + 6, 2):
             pad.addstr(x, y - 1, "────")
 
     @staticmethod
@@ -193,7 +215,6 @@ class Draw:
         y = 0
 
         for keypress, expl in Draw.HINTS.items():
-
             total_len = len(keypress) + 3 + len(expl)
             if y + total_len >= width:
                 x += 1
@@ -223,17 +244,19 @@ class Draw:
             Draw.draw_rest(pad, chord)
 
     @staticmethod
-    def draw_stem(pad : curses.window, chord : Chord, note_coords : list[int], stave_height : int):
+    def draw_stem(
+        pad: curses.window, chord: Chord, note_coords: list[int], stave_height: int
+    ):
         """Draw the stem of the chord"""
         y = chord.y
         furthestdist = Draw.determine_furthest_dist(note_coords)
 
-        if furthestdist > 0: # Stem on the right, going up
+        if furthestdist > 0:  # Stem on the right, going up
             side = y + 1
             start = note_coords[0] - 6
 
             Draw.draw_chord_attributes(pad, chord, note_coords[-1], 1)
-        else: # Stem on the left, going down
+        else:  # Stem on the left, going down
             side = y
             start = note_coords[0]
 
@@ -247,13 +270,11 @@ class Draw:
                 if x not in note_coords and x >= 0 and x <= stave_height:
                     pad.addstr(x, side, "\u2502")
 
-
         if chord.length < 1:
-
             subdivision = 1 / chord.length
             lines = int(math.log(subdivision, 2))
 
-            if furthestdist > 0: #on the right, going up (at the top)
+            if furthestdist > 0:  # on the right, going up (at the top)
                 start = start + 1
                 char = "⎞"
             else:
@@ -264,7 +285,7 @@ class Draw:
                 pad.addstr(start + i, side + 1, char)
 
     @staticmethod
-    def determine_furthest_dist(note_coords : list[int]):
+    def determine_furthest_dist(note_coords: list[int]):
         """Determine the furthest distance from the middle line in the chord"""
         furthestdist = 0
         for n in note_coords:
@@ -338,7 +359,10 @@ class Draw:
             Draw.draw_beginning(proj, pad, middle_c)
 
         # If a bar is the last on its pad, or the last in score, remove any further characters
-        if (bar_index < len(score) - 1 and score[bar_index + 1].pad > score[bar_index].pad) or bar_index == len(score) - 1:
+        if (
+            bar_index < len(score) - 1
+            and score[bar_index + 1].pad > score[bar_index].pad
+        ) or bar_index == len(score) - 1:
             [height, width] = pad.getmaxyx()
             for i in range(height):
                 pad.move(i, end_y + 1)
@@ -358,7 +382,7 @@ class Draw:
                     Draw.draw_tie(pads[bar.pad], chord)
 
     @staticmethod
-    def draw_exception(stdscr : curses.window, x : int, message : str) -> curses.window:
+    def draw_exception(stdscr: curses.window, x: int, message: str) -> curses.window:
         """Draw a rectangle to store the exception"""
         exception_win = curses.newwin(2, 20, x, 1)
         curses.textpad.rectangle(stdscr, x - 1, 0, x + 2, 21)
@@ -370,7 +394,7 @@ class Draw:
         return exception_win
 
     @staticmethod
-    def remove_exception(exception_win : curses.window) -> None:
+    def remove_exception(exception_win: curses.window) -> None:
         """Remove the exception rectangle"""
         # exception_win.clear()
         exception_win.erase()
