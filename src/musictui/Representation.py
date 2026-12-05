@@ -1,6 +1,7 @@
 """Importing regex module"""
 
 import re
+import os
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Project import Project
@@ -385,19 +386,23 @@ class Representation:
         return string + "}}"
 
     @staticmethod
-    def score_to_xml(proj: Project):
+    def score_to_xml(proj: Project, file : str):
         s = Score(title="MusicTUI Project")
         p = s.add_child(Part("hw2", name="HW2"))
 
         score = proj.score
         for bar in score:
             for chord in bar.chords:
-                note_pitches = Playback.chord_to_pitches(chord, "C Major")
+                note_pitches = Playback.chord_to_pitches(chord, proj.key)
                 if note_pitches[0] is None:
                     p.add_chord(Musicscore_Chord(0, chord.length))
                 else:
                     standardised_list = [pitch + 69 for pitch in note_pitches]
                     p.add_chord(Musicscore_Chord(standardised_list, chord.length))
 
-        xml_path = Path(__file__).with_suffix(".xml")
+        if not os.path.isdir("./Exports"):
+            os.makedirs("./Exports")
+
+        file_name = file if file != "" else "Untitled"
+        xml_path = Path("./Exports/" + file_name).with_suffix(".xml")
         s.export_xml(xml_path)

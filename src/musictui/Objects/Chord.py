@@ -1,6 +1,5 @@
 from .Note import Note
 
-
 class Chord:
     """Class for Chord objects"""
 
@@ -33,7 +32,7 @@ class Chord:
     def remove_note(self, note: Note) -> Note:
         """Remove a note from the chord"""
         if self.rest:
-            return
+            return None
 
         index = self.notes.index(note)
         self.notes.pop(index)

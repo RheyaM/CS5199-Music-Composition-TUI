@@ -67,7 +67,7 @@ stdscr_width: int = 0
 stdscr_height: int = 0
 
 
-def main(stdscr: curses.window) -> None:
+def main_program(stdscr: curses.window) -> None:
     global stdscr_width
     global stdscr_height
     global current_bar
@@ -207,7 +207,7 @@ def main(stdscr: curses.window) -> None:
                 reset_currents(proj)
 
             case "j":
-                Representation.score_to_xml(proj)
+                Representation.score_to_xml(proj, file)
 
             case "KEY_RESIZE":
                 stdscr_height, stdscr_width = stdscr.getmaxyx()
@@ -1214,5 +1214,5 @@ def parse_note(bar: Bar, stave_pad: curses.window, note: Note):
 
     Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
 
-
-wrapper(main)
+def main():
+    wrapper(main_program)
