@@ -70,9 +70,6 @@ stdscr_height: int = 0
 def main_program(stdscr: curses.window) -> None:
     global stdscr_width
     global stdscr_height
-    global current_bar
-    global current_chord
-    global current_note
     global prev_stack
 
     stdscr_height, stdscr_width = stdscr.getmaxyx()
@@ -83,9 +80,8 @@ def main_program(stdscr: curses.window) -> None:
 
     proj = Project()
     file: str = ""
-    current_chord = proj.score[0].chords[0]
-    current_note = current_chord.notes[0]
 
+    set_currents(proj, 0, 0, 0)
     set_up_tui(proj, stdscr)
 
     textbox: curses.window = set_up_textbox(proj)
@@ -204,7 +200,7 @@ def main_program(stdscr: curses.window) -> None:
 
             case "0":
                 proj = clear_all()
-                reset_currents(proj)
+                set_currents(proj, 0, 0, 0)
 
             case "j":
                 Representation.score_to_xml(proj, file)
@@ -222,20 +218,21 @@ def main_program(stdscr: curses.window) -> None:
 
             case _:
                 if char in ALL_NOTES:
-                    parse_note(proj.get_bar(current_bar), stave_pad, char)
+                    parse_note(proj, proj.get_bar(current_bar), stave_pad, char)
+
+                elif len(char) > 1:
+                    continue
 
                 # CMMD - Left: return to the beginning of the score
                 elif ord(char) == 1:
                     navigate_away_from(stave_pad)
-                    reset_currents(proj)
+                    set_currents(proj, 0, 0, 0)
                     shift_visible(proj.score, 0)
 
                 # CMMD - Right: move to the end of the score
                 elif ord(char) == 5:
                     navigate_away_from(stave_pad)
-                    current_bar = len(proj.score) - 1
-                    current_chord = proj.score[current_bar].chords[-1]
-                    current_note = current_chord.notes[0]
+                    set_currents(proj, len(proj.score) - 1, -1, 0)
                     shift_visible(proj.score, len(pads) - 1)
 
                 else:
@@ -269,7 +266,7 @@ def main_program(stdscr: curses.window) -> None:
         stave_pad = get_current_pad(proj)
 
 
-def reset_currents(proj: Project):
+def reset_currents(proj: Project) -> None:
     """Reset the current note to the first of the score"""
     global current_bar
     global current_chord
@@ -278,6 +275,18 @@ def reset_currents(proj: Project):
     current_bar = 0
     current_chord = proj.score[current_bar].chords[0]
     current_note = current_chord.notes[0]
+
+def set_currents(proj : Project, bar : int, chord : int = None, note : int = None) -> None:
+    global current_bar
+    global current_chord
+    global current_note
+
+    current_bar = bar
+    if chord is not None:
+        current_chord = proj.score[current_bar].chords[chord]
+
+    if note is not None:
+        current_note = current_chord.notes[note]
 
 
 def clear_all() -> Project:
@@ -333,16 +342,19 @@ def string_mode(proj, stdscr):
                 stdscr, stdscr_height - 8, "No length given"
             )
 
-    # TODO: rather than resetting currents, just shift the visible pads if current bar has changed
-    reset_currents(proj)
+    
 
     for bar in proj.score:
         bar.redo_y()
 
     redo_all_pads(proj.score)
 
+    # If the current bar no longer exists, jump to the beginning
+    if current_bar > len(proj.score) - 1:
+        set_currents(proj, 0, 0, 0)
+
+    shift_visible(proj.score, current_bar)
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-    shift_visible(proj.score, 0)
     refresh_visible_pads(proj.score, stdscr)
 
     curses.curs_set(0)
@@ -434,7 +446,7 @@ def parse_menu_selections(proj: Project, key: str, time: int):
     """Take menu selections and update proj as needed"""
 
     if time is not None:
-        proj.score = change_time_signature(proj.score, time)
+        proj.score = change_time_signature(proj, time)
 
         proj.beats = time
         redo_all_pads(proj.score)
@@ -511,10 +523,10 @@ def redo_bar_lengths(score: list[Bar], length: int) -> list[Bar]:
     return new_score
 
 
-def change_time_signature(score: list[Bar], new_beats: int) -> list[Bar]:
+def change_time_signature(proj : Project, new_beats: int) -> list[Bar]:
     """Format the project into the new, given time signature"""
-    global current_bar
 
+    score = proj.score
     new_score = redo_bar_lengths(score, new_beats)
 
     for bar in new_score:
@@ -522,10 +534,9 @@ def change_time_signature(score: list[Bar], new_beats: int) -> list[Bar]:
 
         # Preserving the current_chord
         if current_chord in bar.chords:
-            current_bar = new_score.index(bar)
+            set_currents(proj, new_score.index(bar))
 
     return new_score
-
 
 def export_to_lilypond(file: str, string: str) -> None:
     """Calling the makeLilypond shell script to compile a pdf of the current score"""
@@ -543,9 +554,6 @@ def export_to_lilypond(file: str, string: str) -> None:
 
 def undo(proj: Project):
     """Revert to the previous state, including current bar, chord and note"""
-    global current_bar
-    global current_chord
-    global current_note
 
     if len(prev_stack) == 1:
         return [proj, prev_stack]
@@ -554,9 +562,7 @@ def undo(proj: Project):
 
     proj = Representation.string_to_proj(string)
 
-    current_bar = bar_index
-    current_chord = proj.score[bar_index].chords[chord_index]
-    current_note = current_chord.notes[note_index]
+    set_currents(proj, bar_index, chord_index, note_index)
 
     redo_all_pads(proj.score)
     shift_visible(proj.score, proj.score[current_bar].pad)
@@ -666,10 +672,6 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
 
     x: int = 0
 
-    open("log.txt", "a").write("\npads: " + str([b.pad for b in score]))
-    open("log.txt", "a").write("\nvisible: " + str(visible))
-
-
     # Refresh all visible staves
     for index in visible:
         pad: curses.window = pads[index]
@@ -743,7 +745,7 @@ def load(file: str, proj: Project, stdscr: curses.window) -> str:
 
     if text == "":
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-        return file
+        return [proj, file]
 
     try:
         with open(text, "r", encoding="utf-8") as myfile:
@@ -759,7 +761,7 @@ def load(file: str, proj: Project, stdscr: curses.window) -> str:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write("\n" + str(e))
 
-    reset_currents(proj)
+    set_currents(proj, 0, 0, 0)
 
     redo_all_pads(proj.score)
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
@@ -813,9 +815,8 @@ def save_as(file: str, stdscr: curses.window, textbox: curses.window) -> str:
 
 def shift(proj: Project, pad: curses.window, direction: str):
     """Swapping two chords in the direction given"""
-    global current_bar
 
-    bar: Bar = proj.score[current_bar]
+    bar : Bar = proj.score[current_bar]
 
     index: int = bar.chords.index(current_chord)
 
@@ -840,7 +841,7 @@ def shift(proj: Project, pad: curses.window, direction: str):
         current_chord.y = to_switch.y
         to_switch.y = temp
 
-        current_bar = new_bar
+        set_currents(proj, new_bar)
 
         Draw.draw_chord(pad, to_switch, STAVE_HEIGHT)
         Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
@@ -1077,9 +1078,6 @@ def navigate_to_note(pad):
 
 def horizontal_navigation(proj, direction):
     """Navigate horizontally: between chords"""
-    global current_bar
-    global current_chord
-    global current_note
 
     score = proj.score
     navigate_away_from(pads[proj.get_pad_index(current_bar)])
@@ -1091,17 +1089,14 @@ def horizontal_navigation(proj, direction):
         [next_bar, next_chord] = proj.move_left(current_bar, current_chord)
 
     if next_chord:
-        current_bar = next_bar
-        current_chord = next_chord
-        current_note = current_chord.notes[0]
+        chord_index = score[next_bar].chords.index(next_chord)
+        set_currents(proj, next_bar, chord_index, 0)
 
     # A new Bar must be created
     elif direction == "KEY_RIGHT":
         pad_index = score[current_bar].pad
         proj.create_new_bar()
-        current_bar = len(score) - 1
-        current_chord = score[-1].chords[0]
-        current_note = current_chord.notes[0]
+        set_currents(proj, len(score) - 1, 0, 0)
 
         score[current_bar].pad = pad_index
 
@@ -1133,13 +1128,11 @@ def vertical_navigation(pad, direction):
             current_note = current_chord.get_other_note(current_note, add)
 
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
-    # navigate_to_note()
 
 
 # TODO: deal with a note already being in that position
 def transpose(direction, stave_pad, change):
     """Change the pitch of the current note"""
-    global current_note
 
     # current_chord and current_note are not None
     if current_note.pitch != -1:
@@ -1152,11 +1145,12 @@ def transpose(direction, stave_pad, change):
         if new_pitch < 2 or new_pitch >= STAVE_HEIGHT - 2:
             return
 
-        current_chord.remove_note(current_note)
-        current_note = current_chord.add_note(new_pitch)
+        # current_chord.remove_note(current_note)
+        # current_note = current_chord.add_note(new_pitch)
+        current_note.pitch = new_pitch
 
         Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
-        # navigate_to_note()
+
 
 
 def get_current_coords():
@@ -1183,9 +1177,8 @@ def remove_note(proj: Project, pad: curses.window):
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
-def parse_note(bar: Bar, stave_pad: curses.window, note: Note):
+def parse_note(proj : Project, bar: Bar, stave_pad: curses.window, note: Note):
     """Add the given note to the current chord"""
-    global current_chord
     global current_note
 
     note_code = ord(note)
@@ -1209,8 +1202,7 @@ def parse_note(bar: Bar, stave_pad: curses.window, note: Note):
         index = bar.chords.index(current_chord)
         bar.chords[index] = new_chord
 
-        current_chord = new_chord
-        current_note = current_chord.notes[0]
+        set_currents(proj, current_bar, index, 0)
 
     Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
 
