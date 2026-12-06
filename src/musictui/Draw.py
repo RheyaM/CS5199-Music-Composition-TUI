@@ -1,7 +1,8 @@
 import curses
-from curses.textpad import rectangle
 import math
 from .Objects.Chord import Chord
+from .Objects.Note import Note
+from .Project import Project
 
 
 class Draw:
@@ -9,7 +10,7 @@ class Draw:
 
     MIDDLE_C: int = 9
 
-    KEYS: dict = {
+    KEYS: dict[str, list[int]] = {
         "C Major": [],
         "G Major": [6],
         "D Major": [6, 9],
@@ -49,7 +50,7 @@ class Draw:
     }
 
     @staticmethod
-    def draw_treble(pad, x, y):
+    def draw_treble(pad: curses.window, x: int, y: int) -> None:
         """Draw treble clef"""
         pad.addstr(x, y, "|\\")
         pad.addstr(x + 1, y, "| |")
@@ -64,36 +65,36 @@ class Draw:
         pad.addstr(x + 10, y - 1, "◯|")
 
     @staticmethod
-    def draw_beginning(proj, pad, MIDDLE_C):
+    def draw_beginning(proj: Project, pad: curses.window) -> None:
         """Draw the beginning of the stave, including treble clef, time & key signatures"""
 
         beats = proj.beats
         key = proj.key
         length = 15
 
-        pad.addstr(MIDDLE_C - 3, 0, "┎" + ("─" * length))
+        pad.addstr(Draw.MIDDLE_C - 3, 0, "┎" + ("─" * length))
 
-        for i in range(MIDDLE_C - 1, MIDDLE_C + 4, 2):
+        for i in range(Draw.MIDDLE_C - 1, Draw.MIDDLE_C + 4, 2):
             pad.addstr(i, 0, "┠" + ("─" * length))
 
-        for i in range(MIDDLE_C - 2, MIDDLE_C + 5, 2):
+        for i in range(Draw.MIDDLE_C - 2, Draw.MIDDLE_C + 5, 2):
             pad.addstr(i, 0, "┃" + (" " * length))
 
-        pad.addstr(MIDDLE_C + 5, 0, "┖" + ("─" * length))
+        pad.addstr(Draw.MIDDLE_C + 5, 0, "┖" + ("─" * length))
 
-        Draw.draw_treble(pad, MIDDLE_C - 3, 4)
-        Draw.draw_time_sig(pad, MIDDLE_C, 10, str(beats), "4")
+        Draw.draw_treble(pad, Draw.MIDDLE_C - 3, 4)
+        Draw.draw_time_sig(pad, Draw.MIDDLE_C, 10, str(beats), "4")
         Draw.draw_key_sig(pad, 12, key)
 
     @staticmethod
-    def draw_time_sig(pad, x, y, num, dom):
+    def draw_time_sig(pad: curses.window, x: int, y: int, num: str, dom: str) -> None:
         """Draw the time signature"""
         Draw.empty_stave_region(pad, y)
         pad.addstr(x, y, num)
         pad.addstr(x + 2, y, dom)
 
     @staticmethod
-    def draw_key_sig(pad, y, key):
+    def draw_key_sig(pad : curses.window, y : int, key : str) -> None:
         """Draw the key signature starting at the given y coordinate"""
         if key[1] == "b" or key == "F Major":
             char = "♭"
@@ -107,7 +108,7 @@ class Draw:
             start_y += 1
 
     @staticmethod
-    def draw_rest(pad, chord):
+    def draw_rest(pad: curses.window, chord: Chord) -> None:
         """Draw a rest note"""
         y = chord.y
         if chord.length == 1:
@@ -162,7 +163,7 @@ class Draw:
         return note_coords
 
     @staticmethod
-    def draw_attributes(pad, note, chord):
+    def draw_attributes(pad: curses.window, note: Note, chord: Chord) -> None:
         """Draw note attributes (#, b, natural)"""
         x = note.pitch
         y = chord.y
@@ -179,7 +180,7 @@ class Draw:
             pad.addstr(x, y + 2, "•")
 
     @staticmethod
-    def draw_tie(pad, chord):
+    def draw_tie(pad : curses.window, chord : Chord) -> None:
         """Draw a tie from the current chord to the next"""
         y = chord.y
         x = chord.notes[-1].pitch
@@ -199,7 +200,7 @@ class Draw:
         pad.addstr(linex, y, chars[1] + chars[2])
 
     @staticmethod
-    def empty_stave_region(pad, y):
+    def empty_stave_region(pad : curses.window, y : int) -> None:
         """Empty the stave at the given y"""
         for x in range(0, 26):
             pad.addstr(x, y - 1, "    ")
@@ -207,7 +208,7 @@ class Draw:
             pad.addstr(x, y - 1, "────")
 
     @staticmethod
-    def draw_hints(pad, width):
+    def draw_hints(pad : curses.window, width : int) -> None: 
         """Draw hints at the bottom of the screen"""
         pad.erase()
 
@@ -229,7 +230,7 @@ class Draw:
             y += len(expl) + 3
 
     @staticmethod
-    def draw_chord(pad, chord, stave_height):
+    def draw_chord(pad: curses.window, chord: Chord, stave_height: int) -> None:
         """Draw the given chord"""
 
         y = chord.y
@@ -246,7 +247,7 @@ class Draw:
     @staticmethod
     def draw_stem(
         pad: curses.window, chord: Chord, note_coords: list[int], stave_height: int
-    ):
+    ) -> None:
         """Draw the stem of the chord"""
         y = chord.y
         furthestdist = Draw.determine_furthest_dist(note_coords)
@@ -285,7 +286,7 @@ class Draw:
                 pad.addstr(start + i, side + 1, char)
 
     @staticmethod
-    def determine_furthest_dist(note_coords: list[int]):
+    def determine_furthest_dist(note_coords: list[int]) -> int:
         """Determine the furthest distance from the middle line in the chord"""
         furthestdist = 0
         for n in note_coords:
@@ -298,7 +299,9 @@ class Draw:
         return furthestdist
 
     @staticmethod
-    def draw_chord_attributes(pad, chord, last_note, direction):
+    def draw_chord_attributes(
+        pad: curses.window, chord: Chord, last_note: int, direction: int
+    ) -> None:
         """Draw chord attributes (staccato, accent)"""
 
         current_coord = last_note + direction
@@ -310,7 +313,9 @@ class Draw:
             pad.addstr(current_coord, chord.y, ">")
 
     @staticmethod
-    def draw_bars_from(proj, pads, bar_index, stave_height):
+    def draw_bars_from(
+        proj: Project, pads: list[curses.window], bar_index: int, stave_height: int
+    ) -> None:
         """Alternative to draw_bar, draw all bars starting from score[bar_index]."""
         score = proj.score
 
@@ -323,12 +328,12 @@ class Draw:
                     Draw.draw_tie(pads[bar.pad], chord)
 
     @staticmethod
-    def draw_bar(proj, pads, bar_index, stave_height):
+    def draw_bar(proj: Project, pads: list[curses.window], bar_index: int, stave_height: int) -> None:
         """Draw bar score[bar_index] onto the stave."""
 
         score = proj.score
 
-        middle_c = Draw.MIDDLE_C
+        Draw.MIDDLE_C = Draw.MIDDLE_C
 
         bar = score[bar_index]
         pad = pads[bar.pad]
@@ -341,22 +346,22 @@ class Draw:
         for i in range(0, stave_height - 1):
             pad.addstr(i, start_y, " " * (length + 2))
 
-        pad.addstr(middle_c - 3, start_y, "┰" + ("─" * length) + "┒")
-        for i in range(middle_c - 2, middle_c + 5, 2):
+        pad.addstr(Draw.MIDDLE_C - 3, start_y, "┰" + ("─" * length) + "┒")
+        for i in range(Draw.MIDDLE_C - 2, Draw.MIDDLE_C + 5, 2):
             pad.addstr(i, start_y, "┃" + (" " * length) + "┃")
-        for i in range(middle_c - 1, middle_c + 4, 2):
+        for i in range(Draw.MIDDLE_C - 1, Draw.MIDDLE_C + 4, 2):
             pad.addstr(i, start_y, "┠" + ("─" * length) + "┨")
-        pad.addstr(middle_c + 5, start_y, "┸" + ("─" * length) + "┚")
+        pad.addstr(Draw.MIDDLE_C + 5, start_y, "┸" + ("─" * length) + "┚")
 
         if start_y == 0:
-            pad.addstr(middle_c - 3, start_y, "┎")
-            pad.addstr(middle_c + 5, start_y, "┖")
+            pad.addstr(Draw.MIDDLE_C - 3, start_y, "┎")
+            pad.addstr(Draw.MIDDLE_C + 5, start_y, "┖")
 
         for chord in bar.chords:
             Draw.draw_chord(pad, chord, stave_height)
 
         if bar_index == 0:
-            Draw.draw_beginning(proj, pad, middle_c)
+            Draw.draw_beginning(proj, pad)
 
         # If a bar is the last on its pad, or the last in score, remove any further characters
         if (
@@ -369,7 +374,9 @@ class Draw:
                 pad.clrtoeol()
 
     @staticmethod
-    def draw_entire_score(proj, pads, stave_height):
+    def draw_entire_score(
+        proj: Project, pads: list[curses.window], stave_height: int
+    ) -> None:
         """Redraw entire score"""
         score = proj.score
 

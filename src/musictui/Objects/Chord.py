@@ -1,9 +1,11 @@
+from __future__ import annotations
 from .Note import Note
+
 
 class Chord:
     """Class for Chord objects"""
 
-    def __init__(self, pitch, length, y):
+    def __init__(self, pitch: int, length: float, y: int) -> None:
         self.y = y
         self.length = length
         self.notes = [Note(pitch)]
@@ -32,7 +34,7 @@ class Chord:
     def remove_note(self, note: Note) -> Note:
         """Remove a note from the chord"""
         if self.rest:
-            return None
+            return self.notes[0]
 
         index = self.notes.index(note)
         self.notes.pop(index)
@@ -60,7 +62,7 @@ class Chord:
 
         return self.notes[0]
 
-    def get_other_note(self, note: Note, change: int) -> Note:
+    def get_other_note(self, note: Note, change: int) -> Note | None:
         """Get the next note in a chord in the given direction"""
 
         current_index = self.notes.index(note)
@@ -71,11 +73,11 @@ class Chord:
 
         return None
 
-    def shift_chord(self, change):
+    def shift_chord(self, change : int) -> None:
         """Shift the y-coordinate of the chord"""
         self.y += change
 
-    def duplicate_chord(self):
+    def duplicate_chord(self) -> Chord:
         """Return a copy of the chord"""
         new_chord: Chord = Chord(-1, self.length, self.y)
         new_chord.notes = []

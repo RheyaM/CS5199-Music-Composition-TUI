@@ -4,7 +4,7 @@ from .Chord import Chord
 class Bar:
     """Class for Bar objects"""
 
-    def __init__(self, y, beats):
+    def __init__(self, y : int, beats : int) -> None:
         # y coord of start of bar
         self.y = y
 
@@ -19,7 +19,7 @@ class Bar:
 
         self.pad = 0
 
-    def shift_bar(self, change):
+    def shift_bar(self, change : int) -> None:
         """Shift the y-coordinates of the entire bar"""
 
         self.y += change
@@ -28,7 +28,7 @@ class Bar:
         for chord in self.chords:
             chord.shift_chord(change)
 
-    def get_next_chord(self, chord: Chord) -> Chord:
+    def get_next_chord(self, chord: Chord) -> Chord | None:
         """Get the next chord within the current bar"""
 
         index = self.chords.index(chord)
@@ -37,7 +37,7 @@ class Bar:
 
         return self.chords[index + 1]
 
-    def get_prev_chord(self, chord):
+    def get_prev_chord(self, chord : Chord) -> Chord | None:
         """Get the previous chord"""
 
         index = self.chords.index(chord)
@@ -47,14 +47,14 @@ class Bar:
 
         return None
 
-    def redo_y(self):
+    def redo_y(self) -> None:
         """Readjust y-coordinates of all chords in the bar"""
 
-        chord = self.chords[0]
+        chord : Chord | None = self.chords[0]
 
         y = self.y + 4
 
-        while chord:
+        while chord is not None:
             chord.y = y
 
             if chord.length == 4:
@@ -76,8 +76,6 @@ class Bar:
 
         self.endy = y - 2
 
-        return self.endy
-
     def empty_bar(self) -> None:
         """Remove all chords from the bar"""
         self.chords = []
@@ -86,7 +84,7 @@ class Bar:
         """Returns the beat index and chord object of the last chord in the Bar"""
         return self.chords[-1]
 
-    def half_chord(self, chord) -> Chord:
+    def half_chord(self, chord : Chord) -> Chord:
         """Halve the length of the given chord"""
         index = self.chords.index(chord)
 

@@ -4,6 +4,7 @@ import music
 import pygame
 from pygame import mixer
 from .Objects.Bar import Bar
+from .Objects.Chord import Chord
 
 
 class Playback:
@@ -11,7 +12,7 @@ class Playback:
 
     COORDS_TO_PITCH = {0: 0, 1: -2, 2: -4, 3: -5, 4: -7, 5: -9, 6: -10}
 
-    KEYS: dict = {
+    KEYS: dict[str, list[int]] = {
         "C Major": [],
         "G Major": [6],
         "D Major": [6, 2],
@@ -27,7 +28,7 @@ class Playback:
     }
 
     @staticmethod
-    def create_audio(score, file, key):
+    def create_audio(score : list[Bar], file : str, key : str) -> None:
         """Generate a .wav file from the given score and key"""
         chords = Playback.score_to_playback(score, key)
 
@@ -40,7 +41,7 @@ class Playback:
         Playback.play_audio(file + ".wav")
 
     @staticmethod
-    def play_audio(file):
+    def play_audio(file : str) -> None:
         """Play the .wav file given"""
         pygame.init()
         mixer.init()
@@ -49,28 +50,28 @@ class Playback:
         mixer.music.play()
 
     @staticmethod
-    def stop_audio():
+    def stop_audio() -> None:
         """Pause the currently playing .wav file"""
         if mixer.get_init():
             mixer.music.stop()
 
     @staticmethod
-    def check_audio():
+    def check_audio() -> bool:
         """Return true if the audio is currently playing"""
         return mixer.music.get_busy()
 
     @staticmethod
-    def score_to_playback(score: list[Bar], key):
+    def score_to_playback(score: list[Bar], key : str) -> list[object]:
         """Generate sonic vectors for each chord in the score"""
 
         chord_list = []
         for bar in score:
             chord_list.extend(bar.chords)
 
-        chords = []
+        chords : list[object] = []
 
         index = 0
-        length = 0
+        length: float = 0
         while index < len(chord_list):
             chord = chord_list[index]
 
@@ -85,11 +86,11 @@ class Playback:
                 length = 0.2
             xvalues = Playback.chord_to_pitches(chord, key)
 
-            if xvalues[0] is None:
+            if xvalues is None:
                 chords.append(music.silence(length))
 
             else:
-                freqs = music.pitch_to_freq(start_freq=440, semitones=xvalues)
+                freqs = music.pitch_to_freq(start_freq=440, semitones=tuple(xvalues))
                 chord_to_add = music.note(freqs[0], length)
                 if len(freqs) > 1:
                     for f in freqs[1::]:
@@ -106,13 +107,13 @@ class Playback:
         return chords
 
     @staticmethod
-    def chord_to_pitches(chord, key) -> list[int]:
+    def chord_to_pitches(chord : Chord, key : str) -> list[int] | None:
         """Standardise all notes to linear scale including flats and sharps"""
 
         xvalues = []
         for note in chord.notes:
             if note.pitch == -1:
-                return [None]
+                return None
 
             pitch = note.pitch - 11
 
