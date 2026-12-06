@@ -331,7 +331,10 @@ def string_mode(proj, stdscr):
 
         try:
             proj = Representation.string_to_proj(text)
+            
+
             proj.score = redo_bar_lengths(proj.score, proj.beats)
+
             valid = True
         except InvalidCharException as err:
             exception_win = Draw.draw_exception(
@@ -342,8 +345,6 @@ def string_mode(proj, stdscr):
                 stdscr, stdscr_height - 8, "No length given"
             )
 
-    
-
     for bar in proj.score:
         bar.redo_y()
 
@@ -352,8 +353,11 @@ def string_mode(proj, stdscr):
     # If the current bar no longer exists, jump to the beginning
     if current_bar > len(proj.score) - 1:
         set_currents(proj, 0, 0, 0)
+    else:
+        set_currents(proj, current_bar, 0, 0)
 
-    shift_visible(proj.score, current_bar)
+    shift_visible(proj.score, proj.score[current_bar].pad)
+
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
     refresh_visible_pads(proj.score, stdscr)
 
@@ -634,7 +638,7 @@ def set_up_hints() -> curses.window:
     return hints
 
 
-def shift_visible(score, current_pad_index: int) -> list[int]:
+def shift_visible(score, current_pad_index: int) -> None:
     """Shifting the visible pads so the current pad is visible"""
 
     # If the current pad is already visible
@@ -642,11 +646,11 @@ def shift_visible(score, current_pad_index: int) -> list[int]:
         return
 
     if current_pad_index < visible[0]:
-        to_remove: int = -1
-        direction: int = -1
+        to_remove = -1
+        direction = -1
     else:
-        to_remove: int = 0
-        direction: int = 1
+        to_remove = 0
+        direction = 1
 
     while current_pad_index not in visible:
         to_compare: int = visible[0 if to_remove == -1 else -1]
@@ -672,6 +676,8 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
 
     x: int = 0
 
+    open("log.txt", "a").write("\nvisible: " + str(visible))
+
     # Refresh all visible staves
     for index in visible:
         pad: curses.window = pads[index]
@@ -689,7 +695,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
 
     # If there is space for a partly visible stave
     if x < stdscr_height - 6 and visible[-1] <= len(pads) - 2:
-        pad: curses.window = pads[visible[-1] + 1]
+        pad = pads[visible[-1] + 1]
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
         pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2)
@@ -700,7 +706,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
             stdscr.clrtoeol()
 
 
-def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int, int]:
+def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int]:
     """Calculating the minimum and maximum note coordinates in a pad"""
     top = MIDDLE_C - 6
     bottom = MIDDLE_C + 7
@@ -725,7 +731,7 @@ def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int, int]:
     return [top, bottom + 1]
 
 
-def load(file: str, proj: Project, stdscr: curses.window) -> str:
+def load(file: str, proj: Project, stdscr: curses.window) -> list[object]:
     """Loading a new score"""
 
     stdscr.clear()
@@ -944,7 +950,7 @@ def inc_length(proj: Project):
 
 
 # Note: the space to override will always be <= 1
-def override_chords(proj: Project, bar_index: int, chord, space: float):
+def override_chords(proj: Project, bar_index: int, chord : Chord, space: float):
     """Given a chord and the space (length) to override, remove
     the appropriate number of following chords."""
 
@@ -1177,7 +1183,7 @@ def remove_note(proj: Project, pad: curses.window):
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
-def parse_note(proj : Project, bar: Bar, stave_pad: curses.window, note: Note):
+def parse_note(proj : Project, bar: Bar, stave_pad: curses.window, note: str):
     """Add the given note to the current chord"""
     global current_note
 
