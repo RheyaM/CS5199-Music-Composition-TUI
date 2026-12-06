@@ -56,7 +56,7 @@ current_bar: int = 0  # Index of current bar object in score[]
 current_chord: Chord = None  # Chord object
 current_note: Note = None  # Note object
 
-# prev_stack = for each change to the score, store the string representation
+# For each change to the score, store the string representation
 # and the current bar, chord and note
 prev_stack: list[[str, int, int, int]] = [["B:4.|r1rrr|rrrr|", current_bar, 0, 0]]
 
@@ -179,7 +179,7 @@ def main_program(stdscr: curses.window) -> None:
                 [proj, file] = load(file, proj, stdscr)
 
             case "z":
-                [proj, prev_stack] = undo(proj)
+                proj = undo(proj)
                 change_made = False
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
@@ -252,9 +252,7 @@ def main_program(stdscr: curses.window) -> None:
         # if a change was made to the score, the prev_stack should be updated
         if change_made:
             current_chords = proj.get_bar(current_bar).chords
-            prev_stack = change_to_score(
-                current_chords, Representation.score_to_string(proj)
-            )
+            change_to_score(current_chords, Representation.score_to_string(proj))
 
         textbox.clear()
         textbox.addstr(1, 0, Representation.score_to_string(proj))
@@ -556,11 +554,11 @@ def export_to_lilypond(file: str, string: str) -> None:
     subprocess.call(["sh", "./src/musictui/makeLilypond.sh", lilypond_file])
 
 
-def undo(proj: Project):
+def undo(proj: Project) -> Project:
     """Revert to the previous state, including current bar, chord and note"""
 
     if len(prev_stack) == 1:
-        return [proj, prev_stack]
+        return proj
 
     [string, bar_index, chord_index, note_index] = prev_stack[-2]
 
@@ -573,12 +571,11 @@ def undo(proj: Project):
 
     prev_stack.pop(-1)
 
-    return [proj, prev_stack]
+    return proj
 
 
 def change_to_score(current_chords: list[Chord], new_string: str) -> None:
     """Update the string textbox and the stack of previous strings"""
-    global prev_stack
 
     # update prev_stack, keep the latest 10 changes
     current_chord_index: int = current_chords.index(current_chord)
@@ -588,9 +585,9 @@ def change_to_score(current_chords: list[Chord], new_string: str) -> None:
     prev_stack.append(
         [new_string, current_bar, current_chord_index, current_note_index]
     )
-    prev_stack = prev_stack[-10:]
 
-    return prev_stack
+    # Keeping the last 20 edits
+    del prev_stack[0:-21]
 
 
 def play_audio(proj, file) -> curses.window:
