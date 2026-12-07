@@ -42,6 +42,7 @@ class Chord:
         if len(self.notes) == 0:
             self.rest = True
             self.notes.append(Note(-1))
+            self.tie = False
             return self.notes[0]
 
         return self.notes[index - 1 if index > 0 else 0]

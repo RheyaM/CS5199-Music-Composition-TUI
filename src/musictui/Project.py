@@ -61,3 +61,8 @@ class Project:
 
         # If not, return None
         return None, None
+
+    def clear_project(self) -> None:
+        """Reset a project's score to two empty bars"""
+        first_bar = Bar(15, self.beats)
+        self.score = [first_bar, Bar(first_bar.endy, self.beats)]

@@ -1,5 +1,6 @@
 import curses
 import math
+from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Objects.Note import Note
 from .Project import Project
@@ -185,8 +186,8 @@ class Draw:
         y = chord.y
         x = chord.notes[-1].pitch
 
-        linex = x + 1 if x > 5 else x - 1
-        chars = ["\\", "_", "/"] if x > 5 else ["/", "▔", "\\"]
+        linex = x + 1 if x > 10 else x - 1
+        chars = ["\\", "_", "/"] if x > 10 else ["/", "▔", "\\"]
         pad.addstr(linex, y + 1, chars[0])
         y += 1
 
@@ -243,6 +244,12 @@ class Draw:
 
         else:
             Draw.draw_rest(pad, chord)
+
+        if chord.tie:
+            if chord.notes[-1].pitch > 10:
+                pad.addstr(chord.notes[-1].pitch + 1, chord.y + 1, "\\_")
+            else:
+                pad.addstr(chord.notes[-1].pitch - 1, chord.y + 1, "/▔")
 
     @staticmethod
     def draw_stem(
@@ -322,10 +329,7 @@ class Draw:
         for i in range(bar_index, len(score)):
             Draw.draw_bar(proj, pads, i, stave_height)
 
-        for bar in score:
-            for chord in bar.chords:
-                if chord.tie and not chord.rest:
-                    Draw.draw_tie(pads[bar.pad], chord)
+        Draw.draw_all_ties(score, pads)
 
     @staticmethod
     def draw_bar(proj: Project, pads: list[curses.window], bar_index: int, stave_height: int) -> None:
@@ -383,10 +387,15 @@ class Draw:
         for i in range(len(score)):
             Draw.draw_bar(proj, pads, i, stave_height)
 
-        for bar in score:
-            for chord in bar.chords:
+        Draw.draw_all_ties(score, pads)
+
+    @staticmethod
+    def draw_all_ties(score : list[Bar], pads : list[curses.window]):
+        """Draw ties onto all bars"""
+        for _bar in score:
+            for chord in _bar.chords:
                 if chord.tie and not chord.rest:
-                    Draw.draw_tie(pads[bar.pad], chord)
+                    Draw.draw_tie(pads[_bar.pad], chord)
 
     @staticmethod
     def draw_exception(stdscr: curses.window, x: int, message: str) -> curses.window:

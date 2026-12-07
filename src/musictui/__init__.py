@@ -199,8 +199,7 @@ def main_program(stdscr: curses.window) -> None:
                 proj = string_mode(proj, stdscr)
 
             case "0":
-                proj = clear_all()
-                set_currents(proj, 0, 0, 0)
+                clear_all(proj)
 
             case "j":
                 Representation.score_to_xml(proj, file)
@@ -285,15 +284,15 @@ def set_currents(
         current_note = current_chord.notes[note]
 
 
-def clear_all() -> Project:
+def clear_all(proj : Project) -> None:
     """Clear the entire stave"""
 
     for pad in pads:
         pad.clear()
 
-    proj = Project()
+    proj.clear_project()
+    set_currents(proj, 0, 0, 0)
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-    return proj
 
 
 def string_mode(proj : Project, stdscr : curses.window) -> Project:
@@ -719,6 +718,8 @@ def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int]:
                     additional += 1
                 if chord.accent:
                     additional += 1
+                if chord.tie:
+                    additional += 1
 
                 if not chord.rest and notes[0].pitch - additional < top:
                     top = notes[0].pitch - additional
@@ -1090,7 +1091,7 @@ def horizontal_navigation(proj: Project, direction: str) -> None:
     else:
         [next_bar, next_chord] = proj.move_left(current_bar, current_chord)
 
-    if next_chord and next_bar:
+    if next_chord and next_bar is not None:
         chord_index = score[next_bar].chords.index(next_chord)
         set_currents(proj, next_bar, chord_index, 0)
 
@@ -1134,6 +1135,7 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
 
 
 # TODO: deal with a note already being in that position
+# TODO: transpose any tied chords as well
 def transpose(direction: str, stave_pad: curses.window, change: int) -> None:
     """Change the pitch of the current note"""
 
@@ -1148,10 +1150,7 @@ def transpose(direction: str, stave_pad: curses.window, change: int) -> None:
         if new_pitch < 2 or new_pitch >= STAVE_HEIGHT - 2:
             return
 
-        # current_chord.remove_note(current_note)
-        # current_note = current_chord.add_note(new_pitch)
         current_note.pitch = new_pitch
-
         Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
 
 
@@ -1172,9 +1171,10 @@ def remove_note(proj: Project, pad: curses.window) -> None:
 
         Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
+        # If the note was tied to the previous one, it must be un-tied
         if current_chord.rest:
             [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-            if prev_chord and prev_bar:
+            if prev_chord:
                 prev_chord.tie = False
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
