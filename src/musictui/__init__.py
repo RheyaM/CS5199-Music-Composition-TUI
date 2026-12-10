@@ -101,6 +101,7 @@ def main_program(stdscr: curses.window) -> None:
 
     while True:
         char: str = stdscr.getkey()
+
         open("keylog.txt", "a", encoding="utf-8").write("\n" + char)
         change_made: bool = True
 
@@ -126,16 +127,16 @@ def main_program(stdscr: curses.window) -> None:
                 shift(proj, stave_pad, "Left")
 
             case "kDN5" | ",":
-                transpose("down", stave_pad, 1)
+                transpose(proj, "down", 1)
 
             case "kUP5" | ".":
-                transpose("up", stave_pad, 1)
+                transpose(proj, "up", 1)
 
             case "KEY_SR":
-                transpose("up", stave_pad, 7)
+                transpose(proj, "up", 7)
 
             case "KEY_SF":
-                transpose("down", stave_pad, 7)
+                transpose(proj, "down", 7)
 
             case "#":
                 toggle_note_attribute(stave_pad, "sharp")
@@ -151,6 +152,9 @@ def main_program(stdscr: curses.window) -> None:
 
             case ">":
                 toggle_note_attribute(stave_pad, "accent")
+
+            case "t":
+                add_tie(proj)
 
             case "[":
                 dec_length(proj.score)
@@ -263,7 +267,8 @@ def check_terminal_size() -> bool:
     if stdscr_height < 20 or stdscr_width < 112:
         too_small = curses.newpad(stdscr_height, stdscr_width)
         too_small.addstr(
-            stdscr_height // 2, (stdscr_width // 2) - 12, "Terminal size too small. Minimum: 112 x 20"
+            stdscr_height // 2, (stdscr_width // 2) - 12, "Terminal size too small. " \
+            "Minimum: 112 x 20"
         )
         too_small.refresh(0, 0, 0, 0, stdscr_height, stdscr_width)
         return True
@@ -395,6 +400,8 @@ def set_curses_modes(stdscr : curses.window) -> None:
 def create_menu(stdscr : curses.window) -> tuple[str | None, int | None]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
 
+    curses.nocbreak()
+
     key_list = [
         "C Major",
         "G Major",
@@ -436,7 +443,7 @@ def create_menu(stdscr : curses.window) -> tuple[str | None, int | None]:
         None if time_selection == -1 else int(time_signature_list[time_selection][0])
     )
 
-    set_curses_modes(stdscr)
+    # set_curses_modes(stdscr)
 
     return new_key, new_beats
 
@@ -446,13 +453,13 @@ def parse_menu_selections(proj: Project, key: str | None, time: int | None) -> N
 
     if time is not None:
         proj.score = change_time_signature(proj, time)
-
         proj.beats = time
-        redo_all_pads(proj.score)
 
+        redo_all_pads(proj.score)
         shift_visible(proj.score, 0)
 
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
 
     if key is not None:
         proj.key = key
@@ -1031,6 +1038,15 @@ def get_current_pad(proj : Project) -> curses.window:
     """Return the pad of the current bar"""
     return pads[proj.get_pad_index(current_bar)]
 
+def add_tie(proj : Project) -> None:
+    """Tie the current chord to the next, providing they have the same pitches"""
+
+    [next_bar, next_chord] = proj.move_right(current_bar, current_chord)
+    if next_bar is not None and not next_chord.rest:
+        if current_chord.identical(next_chord):
+            current_chord.toggle_tie()
+            Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
+
 
 def toggle_note_attribute(pad: curses.window, attr: str) -> None:
     """Toggle the note attributes"""
@@ -1136,8 +1152,7 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
 
 
 # TODO: deal with a note already being in that position
-# TODO: transpose any tied chords as well
-def transpose(direction: str, stave_pad: curses.window, change: int) -> None:
+def transpose(proj : Project, direction: str, change: int) -> None:
     """Change the pitch of the current note"""
 
     # current_chord and current_note are not None
@@ -1152,8 +1167,9 @@ def transpose(direction: str, stave_pad: curses.window, change: int) -> None:
             return
 
         current_note.pitch = new_pitch
-        Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
 
+        # if previous note was tied, it should also be transposed
+        delete_prev_tie(proj)
 
 def get_current_coords() -> list[int]:
     """Get the coordinates of the currently selected note"""
@@ -1174,11 +1190,14 @@ def remove_note(proj: Project, pad: curses.window) -> None:
 
         # If the note was tied to the previous one, it must be un-tied
         if current_chord.rest:
-            [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-            if prev_chord:
-                prev_chord.tie = False
-                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+            delete_prev_tie(proj)
 
+def delete_prev_tie(proj : Project) -> None:
+    """Remove a tie from the previous chord"""
+    [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
+    if prev_bar is not None and prev_chord is not None:
+        prev_chord.tie = False
+        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) -> None:
     """Add the given note to the current chord"""

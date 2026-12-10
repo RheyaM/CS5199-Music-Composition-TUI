@@ -62,6 +62,10 @@ class Chord:
 
         return self.notes[0]
 
+    def toggle_tie(self) -> None:
+        """Set True tie to False and vice versa"""
+        self.tie = not self.tie
+
     def get_other_note(self, note: Note, change: int) -> Note | None:
         """Get the next note in a chord in the given direction"""
 
@@ -90,3 +94,17 @@ class Chord:
         new_chord.rest = self.rest
 
         return new_chord
+
+    def identical(self, next_chord : Chord) -> bool:
+        """Determine whether a chord is identical to the given one"""
+        i = 0
+
+        if len(self.notes) != len(next_chord.notes):
+            return False
+
+        while i < len(self.notes):
+            if self.notes[i].pitch != next_chord.notes[i].pitch:
+                return False
+            i += 1
+
+        return True
