@@ -2,6 +2,7 @@ import curses
 import subprocess
 import sys
 import math
+import lilypond
 from curses import wrapper
 from curses.textpad import Textbox, rectangle
 from cursesmenu import CursesMenu
@@ -76,7 +77,7 @@ def main_program(stdscr: curses.window) -> None:
 
     # Exit if the screen size is too small
     if stdscr_height < 20 or stdscr_width < 113:
-        sys.exit("Terminal size is too small")
+        sys.exit("Terminal size is too small. Minimum: 112 x 20")
 
     proj = Project()
     file: str = ""
@@ -262,7 +263,7 @@ def check_terminal_size() -> bool:
     if stdscr_height < 20 or stdscr_width < 112:
         too_small = curses.newpad(stdscr_height, stdscr_width)
         too_small.addstr(
-            stdscr_height // 2, (stdscr_width // 2) - 12, "Terminal size too small"
+            stdscr_height // 2, (stdscr_width // 2) - 12, "Terminal size too small. Minimum: 112 x 20"
         )
         too_small.refresh(0, 0, 0, 0, stdscr_height, stdscr_width)
         return True
@@ -548,7 +549,7 @@ def export_to_lilypond(file: str, string: str) -> None:
     with open(lilypond_file, "w", encoding="utf-8") as myfile:
         myfile.write(string)
 
-    subprocess.call(["sh", "./src/musictui/makeLilypond.sh", lilypond_file])
+    subprocess.call([lilypond.executable(), "-o", "Exports/", "--loglevel=NONE", lilypond_file])
 
 
 def undo(proj: Project) -> Project:

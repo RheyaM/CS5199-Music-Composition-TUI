@@ -1,7 +1,6 @@
 from __future__ import annotations
 from .Note import Note
 
-
 class Chord:
     """Class for Chord objects"""
 

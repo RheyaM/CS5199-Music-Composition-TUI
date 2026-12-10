@@ -412,5 +412,4 @@ class Draw:
     @staticmethod
     def remove_exception(exception_win: curses.window) -> None:
         """Remove the exception rectangle"""
-        # exception_win.clear()
         exception_win.erase()
