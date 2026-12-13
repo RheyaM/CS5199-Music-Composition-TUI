@@ -5,6 +5,7 @@ import pygame
 from pygame import mixer
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
+from .Project import Project
 
 
 class Playback:
@@ -28,9 +29,9 @@ class Playback:
     }
 
     @staticmethod
-    def create_audio(score: list[Bar], file: str, key: str) -> None:
+    def create_audio(proj: Project, score: list[Bar], file: str, key: str) -> None:
         """Generate a .wav file from the given score and key"""
-        chords = Playback.score_to_playback(score, key)
+        chords = Playback.score_to_playback(proj.bpm, score, key)
 
         melody = music.horizontal_stack(*[music.adsr(sonic_vector=n) for n in chords])
 
@@ -61,12 +62,12 @@ class Playback:
         return mixer.music.get_busy()
 
     @staticmethod
-    def score_to_playback(score: list[Bar], key: str) -> list[object]:
+    def score_to_playback(bpm: int, score: list[Bar], key: str) -> list[object]:
         """Generate sonic vectors for each chord in the score"""
 
         chord_list = []
-        for bar in score:
-            chord_list.extend(bar.chords)
+        for _bar in score:
+            chord_list.extend(_bar.chords)
 
         chords: list[object] = []
 
@@ -75,7 +76,7 @@ class Playback:
         while index < len(chord_list):
             chord = chord_list[index]
 
-            length += chord.length / 2
+            length += chord.length / (bpm / 60)
 
             # If the current chord is a tie, add its length to the next chord
             if chord.tie:
@@ -83,7 +84,7 @@ class Playback:
                 continue
 
             if chord.staccato:
-                length = 0.2
+                length = 0.1
             xvalues = Playback.chord_to_pitches(chord, key)
 
             if xvalues is None:
@@ -96,10 +97,13 @@ class Playback:
                     for f in freqs[1::]:
                         chord_to_add = music.mix(chord_to_add, music.note(f, length))
 
+                if chord.accent:
+                    chord_to_add *= 3
+
                 chords.append(chord_to_add)
 
                 if chord.staccato:
-                    chords.append(music.silence((chord.length / 2) - 0.2))
+                    chords.append(music.silence((chord.length / (bpm / 60)) - 0.1))
 
             length = 0
             index += 1

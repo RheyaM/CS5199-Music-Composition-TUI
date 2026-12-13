@@ -28,7 +28,6 @@ class Chord:
         new_note = Note(pitch)
         self.notes.append(new_note)
         self.notes = sorted(self.notes, key=lambda x: x.pitch)
-        open("log.txt", "a").write("\nnote pitches: " + str([n.pitch for n in self.notes]))
 
         return new_note
 

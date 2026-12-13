@@ -610,7 +610,7 @@ def play_audio(proj: Project, file: str) -> curses.window:
     play_pad.addstr(1, 1, "Playing... 'v' to Pause")
 
     subscore: list[Bar] = proj.score[current_bar::]
-    Playback.create_audio(subscore, file, proj.key)
+    Playback.create_audio(proj, subscore, file, proj.key)
 
     return play_pad
 
@@ -1137,7 +1137,7 @@ def closest_note(proj: Project, note: str) -> int | None:
         high = current_chord.notes[0].pitch
     else:
         [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-        high = 10 if(prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
+        high = 13 if(prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
 
     # Which direction to shift the note in
     direction = -1 if current > high else 1
