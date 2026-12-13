@@ -1,10 +1,7 @@
 import curses
-import subprocess
 import sys
 import math
 from curses import wrapper
-from curses.textpad import Textbox, rectangle
-import lilypond
 from cursesmenu import CursesMenu
 from cursesmenu.items import ExitItem, SubmenuItem
 from .Objects.Bar import Bar
@@ -14,6 +11,7 @@ from .Objects.Note import Note
 from .Draw import Draw
 from .Project import Project
 from .Playback import Playback
+from .File import File
 from .Exceptions import (
     InvalidCharException,
     ExitTextBoxException,
@@ -59,8 +57,7 @@ current_note: Note  # Note object
 
 # For each change to the score, store the string representation
 # and the current bar, chord and note
-# prev_stack: list[[str, int, int, int]] = [["B:4.|r1rrr|rrrr|", current_bar, 0, 0]]
-prev_stack: list[tuple[str, int, int, int]] = [("B:4.|r1rrr|rrrr|", 0, 0, 0)]
+prev_stack: list[tuple[str, int, int, int]] = [("B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)]
 
 # stave_height - to determine how many octaves we can use
 STAVE_HEIGHT: int = 26
@@ -166,11 +163,11 @@ def main_program(stdscr: curses.window) -> None:
                 Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
 
             case "s":
-                file = save(file, stdscr, textbox)
+                file = File.save(file, stdscr, textbox, stdscr_height)
                 change_made = False
 
             case "S":
-                file = save_as(file, stdscr, textbox)
+                file = File.save_as(file, stdscr, textbox, stdscr_height)
                 change_made = False
 
             case "p":
@@ -191,7 +188,7 @@ def main_program(stdscr: curses.window) -> None:
 
             case "m":
                 lilypond_string = Representation.score_to_lilypond(proj)
-                export_to_lilypond(file, lilypond_string)
+                File.export_to_lilypond(file, lilypond_string)
                 change_made = False
 
             case "k":
@@ -261,6 +258,31 @@ def main_program(stdscr: curses.window) -> None:
 
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
+
+
+def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
+    """Load a project and redraw the score"""
+    stdscr.clear()
+    for pad in pads:
+        pad.clear()
+
+    try:
+        new_proj, file = File.load(file, stdscr, stdscr_height, pads)
+        if new_proj is not None:
+            proj = new_proj
+
+        del prev_stack[:]
+
+    except FileNotFoundError as e:
+        with open("log.txt", "a", encoding="utf8") as myfile:
+            myfile.write("\n" + str(e))
+
+    set_currents(proj, 0, 0, 0)
+    redo_all_pads(proj.score)
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+    shift_visible(proj.score, 0)
+
+    return proj, file
 
 
 def check_terminal_size() -> bool:
@@ -370,15 +392,6 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
     return proj
 
 
-def input_box_key_inputs(x: int) -> int:
-    """Alternative integer returns for textboxes"""
-    if x == 10:
-        return 7
-    if x == 127:
-        return 263
-    return x
-
-
 def string_mode_key_inputs(x: int) -> int:
     """Alternative integer returns for string_mode"""
     if x == 104 or x == 113:
@@ -386,7 +399,7 @@ def string_mode_key_inputs(x: int) -> int:
     # if x == 410: This is terminal resizing code
 
     # open("log.txt", "a").write("\nx: " + str(x))
-    return input_box_key_inputs(x)
+    return File.input_box_key_inputs(x)
 
 
 def set_curses_modes(stdscr: curses.window) -> None:
@@ -405,6 +418,7 @@ def set_curses_modes(stdscr: curses.window) -> None:
     curses.cbreak()
 
     stdscr.keypad(True)
+
 
 def create_menu() -> tuple[str | None, int | None]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
@@ -551,22 +565,6 @@ def change_time_signature(proj: Project, new_beats: int) -> list[Bar]:
             set_currents(proj, new_score.index(_bar))
 
     return new_score
-
-
-def export_to_lilypond(file: str, string: str) -> None:
-    """Calling the makeLilypond shell script to compile a pdf of the current score"""
-
-    if file == "":
-        lilypond_file = "Untitled.ly"
-    else:
-        lilypond_file = file.replace(".txt", "") + ".ly"
-
-    with open(lilypond_file, "w", encoding="utf-8") as myfile:
-        myfile.write(string)
-
-    subprocess.call(
-        [lilypond.executable(), "-o", "Exports/", "--loglevel=NONE", lilypond_file]
-    )
 
 
 def undo(proj: Project) -> Project:
@@ -748,94 +746,6 @@ def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int]:
             return [top, bottom + 1]
 
     return [top, bottom + 1]
-
-
-def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
-    """Loading a new score"""
-
-    stdscr.clear()
-    for pad in pads:
-        pad.clear()
-
-    stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
-    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-
-    textinput = curses.newwin(2, 41, stdscr_height - 5, 2)
-    box = Textbox(textinput)
-    rectangle(stdscr, stdscr_height - 6, 1, stdscr_height - 3, 43)
-    stdscr.refresh()
-
-    box.edit(input_box_key_inputs)
-    text = box.gather().replace("\n", "").replace(" ", "")
-
-    if text == "":
-        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-        return proj, file
-
-    try:
-        with open(text, "r", encoding="utf-8") as myfile:
-            string = myfile.read().replace("\n", "").replace(" ", "")
-        myfile.close()
-
-        file = text  # Will include .txt
-
-        proj = Representation.string_to_proj(string)
-        del prev_stack[:]
-
-    except FileNotFoundError as e:
-        with open("log.txt", "a", encoding="utf8") as myfile:
-            myfile.write("\n" + str(e))
-
-    set_currents(proj, 0, 0, 0)
-
-    redo_all_pads(proj.score)
-    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
-    shift_visible(proj.score, 0)
-
-    return proj, file
-
-
-def save(file: str, stdscr: curses.window, textbox: curses.window) -> str:
-    """Save the current score to the current file name"""
-    if file != "":
-        with open(file, "w", encoding="utf-8") as myfile:
-            myfile.write(textbox.instr(1, 0).decode("utf-8"))
-
-        myfile.close()
-        return file
-    else:
-        return save_as(file, stdscr, textbox)
-
-
-def save_as(file: str, stdscr: curses.window, textbox: curses.window) -> str:
-    """Save the score to a given file name"""
-
-    stdscr.clear()
-
-    stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
-    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-
-    textinput = curses.newwin(2, 41, stdscr_height - 5, 2)
-    box = Textbox(textinput)
-    rectangle(stdscr, stdscr_height - 6, 1, stdscr_height - 3, 43)
-    stdscr.refresh()
-
-    box.edit(input_box_key_inputs)
-    text = box.gather().replace("\n", "").replace(" ", "")
-
-    if text != "":
-        with open(text + ".txt", "w", encoding="utf-8") as myfile:
-            myfile.write(textbox.instr(1, 0).decode("utf-8"))
-        myfile.close()
-        file = text + ".txt"
-
-    stdscr.clear()
-    textinput.erase()
-
-    stdscr.refresh()
-
-    return file
 
 
 def shift(proj: Project, pad: curses.window, direction: str) -> None:
@@ -1057,7 +967,8 @@ def add_tie(proj: Project) -> None:
     if prev_chord is not None and not prev_chord.rest:
         if current_chord.identical(prev_chord):
             current_chord.toggle_tie()
-            Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
+            if prev_bar is not None:
+                Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
 
 
 def toggle_note_attribute(pad: curses.window, attr: str) -> None:
@@ -1216,6 +1127,7 @@ def delete_prev_tie(proj: Project) -> None:
         prev_chord.tie = False
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
+
 def closest_note(proj: Project, note: str) -> int | None:
     """Given a note, determines the smartest pitch considering existing or previous notes"""
     current = NOTE_DICT[note]
@@ -1225,7 +1137,7 @@ def closest_note(proj: Project, note: str) -> int | None:
         high = current_chord.notes[0].pitch
     else:
         [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-        high = 16 if prev_bar is None else prev_chord.notes[0].pitch
+        high = 10 if(prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
 
     # Which direction to shift the note in
     direction = -1 if current > high else 1
@@ -1242,7 +1154,6 @@ def closest_note(proj: Project, note: str) -> int | None:
     # Otherwise, determine the next best pitch
     upper, lower = current, current
     while upper >= 2 or lower <= STAVE_HEIGHT - 2:
-
         upper += -7
         lower += 7
 
@@ -1252,6 +1163,7 @@ def closest_note(proj: Project, note: str) -> int | None:
         if lower <= STAVE_HEIGHT - 2 and lower not in note_pitches:
             return lower
     return None
+
 
 def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) -> None:
     """Add the given note to the current chord"""

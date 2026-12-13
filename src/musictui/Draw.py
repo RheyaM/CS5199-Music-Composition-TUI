@@ -184,7 +184,7 @@ class Draw:
     def draw_tie(pad: curses.window, chord: Chord) -> None:
         """Draw a tie from the current chord to the next"""
         y = chord.y
-        x = chord.notes[-1].pitch
+        x = Draw.determine_furthest_dist([note.pitch for note in chord.notes]) + Draw.MIDDLE_C + 1
 
         linex = x + 1 if x > 10 else x - 1
         chars = ["\\", "_", "/"] if x > 10 else ["/", "▔", "\\"]
@@ -193,7 +193,7 @@ class Draw:
 
         above = pad.instr(x, y + 1, 3).decode("utf-8")
 
-        while above != "❨" and above != "⚪":
+        while above not in ["❨", "⚪"]:
             pad.addstr(linex, y + 1, chars[1])
             y += 1
             above = pad.instr(x, y + 1, 3).decode("utf-8")
@@ -249,7 +249,7 @@ class Draw:
             if chord.notes[-1].pitch > 10:
                 pad.addstr(chord.notes[-1].pitch + 1, chord.y + 1, "\\_")
             else:
-                pad.addstr(chord.notes[-1].pitch - 1, chord.y + 1, "/▔")
+                pad.addstr(chord.notes[0].pitch - 1, chord.y + 1, "/▔")
 
     @staticmethod
     def draw_stem(
@@ -294,7 +294,7 @@ class Draw:
 
     @staticmethod
     def determine_furthest_dist(note_coords: list[int]) -> int:
-        """Determine the furthest distance from the middle line in the chord"""
+        """Returns the furthest distance from the middle line in the chord"""
         furthestdist = 0
         for n in note_coords:
             dist = n - (Draw.MIDDLE_C + 1)

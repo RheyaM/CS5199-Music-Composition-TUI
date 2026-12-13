@@ -148,14 +148,15 @@ class Representation:
 
         return [beats, key, notes]
 
-
     @staticmethod
     def string_to_proj(string: str) -> Project:
         """Parse the given string and create score list"""
 
         score = []
 
-        [beats, key, notes] = Representation.extract_project_attributes(string)
+        [beats_str, key, notes] = Representation.extract_project_attributes(string)
+        beats = int(beats_str)
+        notes = notes.replace(" ", "")
 
         # While there are still bars to extract
         while len(notes) > 1:
