@@ -49,7 +49,7 @@ class Representation:
 
     STAVE_HEIGHT = 26
 
-    current_length : float = 0
+    current_length: float = 0
 
     @staticmethod
     def score_to_string(proj: Project) -> str:
@@ -103,7 +103,7 @@ class Representation:
         return string
 
     @staticmethod
-    def pitch_to_note(pitch : int) -> str:
+    def pitch_to_note(pitch: int) -> str:
         """Convert the pitch to a letter note"""
 
         if pitch == -1:
@@ -155,7 +155,7 @@ class Representation:
         return proj
 
     @staticmethod
-    def extract_bar(substring: str, beats : int) -> tuple[Bar, str]:
+    def extract_bar(substring: str, beats: int) -> tuple[Bar, str]:
         """Given a substring beginning with |, return the first bar extracted,
         and the remaining substring containing the last |"""
 
@@ -225,7 +225,7 @@ class Representation:
         return chord_attributes, substring
 
     @staticmethod
-    def extract_length(substring : str) -> tuple[float, str]:
+    def extract_length(substring: str) -> tuple[float, str]:
         """Extract the length from a substring beginning with the length"""
 
         length = re.search("^(\.?[0-9]+).*", substring)
@@ -239,7 +239,7 @@ class Representation:
         return Representation.current_length, substring
 
     @staticmethod
-    def extract_octave_indicators(substring : str) -> tuple[int, str]:
+    def extract_octave_indicators(substring: str) -> tuple[int, str]:
         """Given a substring beginning with ' or , extract the octave indicators"""
 
         indicators = re.search("^([',\,]+).*", substring)
@@ -253,7 +253,7 @@ class Representation:
         return 0, substring
 
     @staticmethod
-    def get_chord_note(substring : str) -> tuple[int, str]:
+    def get_chord_note(substring: str) -> tuple[int, str]:
         """Given a substring beginning with a note, get the chord"""
 
         note = substring[0]
@@ -298,12 +298,12 @@ class Representation:
                 return ["", substring]
 
     @staticmethod
-    def extract_chord(substring : str) -> tuple[Chord | None, str]:
+    def extract_chord(substring: str) -> tuple[Chord | None, str]:
         """Given a substring beginning with "<", extract the chord"""
 
         notes = re.search("^<([a-z',#-]+)>.*", substring)
         if notes is None:
-            return None, substring[1 : :]
+            return None, substring[1::]
 
         chord = Chord(-1, 0, 0)
         chord.remove_note(chord.notes[0])

@@ -1,9 +1,9 @@
 class Note:
     def __init__(self, pitch: int) -> None:
         self.pitch = pitch  # Integer (x-coord on the stave)
-        self.attribute : str | None = None
+        self.attribute: str | None = None
 
-    def toggle_attribute(self, newattr : str) -> None:
+    def toggle_attribute(self, newattr: str) -> None:
         """Ammend the note's attribute"""
         if self.attribute == newattr:
             self.attribute = None

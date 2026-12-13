@@ -2,9 +2,9 @@ import curses
 import subprocess
 import sys
 import math
-import lilypond
 from curses import wrapper
 from curses.textpad import Textbox, rectangle
+import lilypond
 from cursesmenu import CursesMenu
 from cursesmenu.items import ExitItem, SubmenuItem
 from .Objects.Bar import Bar
@@ -67,6 +67,7 @@ STAVE_HEIGHT: int = 26
 
 stdscr_width: int
 stdscr_height: int
+
 
 def main_program(stdscr: curses.window) -> None:
     """Main program including main match-case while loop"""
@@ -194,7 +195,7 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "k":
-                [key, time] = create_menu(stdscr)
+                [key, time] = create_menu()
                 parse_menu_selections(proj, key, time)
                 set_curses_modes(stdscr)
 
@@ -261,18 +262,21 @@ def main_program(stdscr: curses.window) -> None:
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
 
+
 def check_terminal_size() -> bool:
-    """Check the terminal size, displaying 'Terminal size too small' if not large enough. Returns 
+    """Check the terminal size, displaying 'Terminal size too small' if not large enough. Returns
     true if terminal was too small, false otherwise"""
     if stdscr_height < 20 or stdscr_width < 112:
         too_small = curses.newpad(stdscr_height, stdscr_width)
         too_small.addstr(
-            stdscr_height // 2, (stdscr_width // 2) - 12, "Terminal size too small. " \
-            "Minimum: 112 x 20"
+            stdscr_height // 2,
+            (stdscr_width // 2) - 12,
+            "Terminal size too small. Minimum: 112 x 20",
         )
         too_small.refresh(0, 0, 0, 0, stdscr_height, stdscr_width)
         return True
     return False
+
 
 def set_currents(
     proj: Project, bar: int, chord: int | None = None, note: int | None = None
@@ -290,7 +294,7 @@ def set_currents(
         current_note = current_chord.notes[note]
 
 
-def clear_all(proj : Project) -> None:
+def clear_all(proj: Project) -> None:
     """Clear the entire stave"""
 
     for pad in pads:
@@ -301,7 +305,7 @@ def clear_all(proj : Project) -> None:
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
-def string_mode(proj : Project, stdscr : curses.window) -> Project:
+def string_mode(proj: Project, stdscr: curses.window) -> Project:
     """Switching to string mode"""
 
     exception_win = None
@@ -377,12 +381,15 @@ def input_box_key_inputs(x: int) -> int:
 
 def string_mode_key_inputs(x: int) -> int:
     """Alternative integer returns for string_mode"""
-    if x == 104:
+    if x == 104 or x == 113:
         raise ExitTextBoxException
+    # if x == 410: This is terminal resizing code
+
+    # open("log.txt", "a").write("\nx: " + str(x))
     return input_box_key_inputs(x)
 
 
-def set_curses_modes(stdscr : curses.window) -> None:
+def set_curses_modes(stdscr: curses.window) -> None:
     """Set up curses"""
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_CYAN)
@@ -391,13 +398,15 @@ def set_curses_modes(stdscr : curses.window) -> None:
     # Setting the cursor to invisible
     curses.curs_set(0)
 
+    # User input will not be printed onto the screen
     curses.noecho()
+
+    # Each keystroke will be read without 'Enter' being pressed
     curses.cbreak()
 
     stdscr.keypad(True)
 
-
-def create_menu(stdscr : curses.window) -> tuple[str | None, int | None]:
+def create_menu() -> tuple[str | None, int | None]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
 
     curses.nocbreak()
@@ -459,7 +468,6 @@ def parse_menu_selections(proj: Project, key: str | None, time: int | None) -> N
         shift_visible(proj.score, 0)
 
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
 
     if key is not None:
         proj.key = key
@@ -556,7 +564,9 @@ def export_to_lilypond(file: str, string: str) -> None:
     with open(lilypond_file, "w", encoding="utf-8") as myfile:
         myfile.write(string)
 
-    subprocess.call([lilypond.executable(), "-o", "Exports/", "--loglevel=NONE", lilypond_file])
+    subprocess.call(
+        [lilypond.executable(), "-o", "Exports/", "--loglevel=NONE", lilypond_file]
+    )
 
 
 def undo(proj: Project) -> Project:
@@ -595,7 +605,7 @@ def change_to_score(current_chords: list[Chord], new_string: str) -> None:
     del prev_stack[0:-21]
 
 
-def play_audio(proj : Project, file : str) -> curses.window:
+def play_audio(proj: Project, file: str) -> curses.window:
     """Extract the sublist of score to play, then pass to Playback class"""
 
     play_pad: curses.window = curses.newpad(4, 20)
@@ -624,7 +634,7 @@ def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     # navigate_to_note()
 
 
-def set_up_textbox(proj : Project) -> curses.window:
+def set_up_textbox(proj: Project) -> curses.window:
     """Set up the textbox for the string representation of the score"""
     textbox: curses.window = curses.newpad(3, stdscr_width)
     textbox.addstr(1, 0, Representation.score_to_string(proj))
@@ -640,7 +650,7 @@ def set_up_hints() -> curses.window:
     return hints
 
 
-def shift_visible(score : list[Bar], current_pad_index: int) -> None:
+def shift_visible(score: list[Bar], current_pad_index: int) -> None:
     """Shifting the visible pads so the current pad is visible"""
 
     # If the current pad is already visible
@@ -667,7 +677,7 @@ def shift_visible(score : list[Bar], current_pad_index: int) -> None:
             total_length = sum([get_pad_height(score, i) for i in range(len(visible))])
 
 
-def get_pad_height(score : list[Bar], pad_index : int) -> int:
+def get_pad_height(score: list[Bar], pad_index: int) -> int:
     """Calculate and return the height of the pad"""
     [top, bottom] = get_pad_min_max(score, pad_index)
     return bottom - top
@@ -1008,6 +1018,7 @@ def override_chords(proj: Project, bar_index: int, chord: Chord, space: float) -
 
                 score[next_bar].redo_y()
 
+
 def split_chord(chord: Chord) -> list[Chord]:
     """Split a chord into valid note lengths"""
     chords = []
@@ -1034,18 +1045,19 @@ def split_chord(chord: Chord) -> list[Chord]:
     return chords
 
 
-def get_current_pad(proj : Project) -> curses.window:
+def get_current_pad(proj: Project) -> curses.window:
     """Return the pad of the current bar"""
     return pads[proj.get_pad_index(current_bar)]
 
-def add_tie(proj : Project) -> None:
+
+def add_tie(proj: Project) -> None:
     """Tie the current chord to the next, providing they have the same pitches"""
 
-    [next_bar, next_chord] = proj.move_right(current_bar, current_chord)
-    if next_bar is not None and not next_chord.rest:
-        if current_chord.identical(next_chord):
+    [prev_bar, prev_chord] = proj.move_right(current_bar, current_chord)
+    if prev_chord is not None and not prev_chord.rest:
+        if current_chord.identical(prev_chord):
             current_chord.toggle_tie()
-            Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
+            Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
 
 
 def toggle_note_attribute(pad: curses.window, attr: str) -> None:
@@ -1152,7 +1164,7 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
 
 
 # TODO: deal with a note already being in that position
-def transpose(proj : Project, direction: str, change: int) -> None:
+def transpose(proj: Project, direction: str, change: int) -> None:
     """Change the pitch of the current note"""
 
     # current_chord and current_note are not None
@@ -1167,9 +1179,13 @@ def transpose(proj : Project, direction: str, change: int) -> None:
             return
 
         current_note.pitch = new_pitch
+        current_chord.notes = sorted(current_chord.notes, key=lambda x: x.pitch)
 
-        # if previous note was tied, it should also be transposed
+        # if previous note was tied, the tie should be deleted
         delete_prev_tie(proj)
+
+    Draw.draw_chord(pads[proj.score[current_bar].pad], current_chord, STAVE_HEIGHT)
+
 
 def get_current_coords() -> list[int]:
     """Get the coordinates of the currently selected note"""
@@ -1192,12 +1208,31 @@ def remove_note(proj: Project, pad: curses.window) -> None:
         if current_chord.rest:
             delete_prev_tie(proj)
 
-def delete_prev_tie(proj : Project) -> None:
+
+def delete_prev_tie(proj: Project) -> None:
     """Remove a tie from the previous chord"""
     [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
     if prev_bar is not None and prev_chord is not None:
         prev_chord.tie = False
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+def closest_note(proj: Project, note: str) -> int:
+    """Given a note, determines the closest of that note to the prev chord or current notes"""
+    current = NOTE_DICT[note]
+    if not current_chord.rest:
+        high = current_chord.notes[0].pitch
+    else:
+        [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
+        if prev_bar is None:
+            return current
+        high = prev_chord.notes[0].pitch
+
+    while abs(current - high) > 3:
+        direction = -1 if current > high else 1
+        current += 7 * direction
+
+    return current
+
 
 def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) -> None:
     """Add the given note to the current chord"""
@@ -1206,6 +1241,8 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
     note_code = ord(note)
     lowercase_note = note.lower()
     x = NOTE_DICT[lowercase_note]
+
+    x = closest_note(proj, lowercase_note)
 
     navigate_away_from(stave_pad)
 

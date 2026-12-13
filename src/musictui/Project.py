@@ -22,7 +22,7 @@ class Project:
 
         return self.score[-1]
 
-    def get_bar(self, bar_index : int) -> Bar:
+    def get_bar(self, bar_index: int) -> Bar:
         """Return the current bar object"""
         return self.score[bar_index]
 

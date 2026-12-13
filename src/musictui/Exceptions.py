@@ -1,5 +1,6 @@
 """All custom exceptions used"""
 
+
 class InvalidCharException(Exception):
     """Raised when an invalid character is input in string mode"""
 

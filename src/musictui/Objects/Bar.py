@@ -4,7 +4,7 @@ from .Chord import Chord
 class Bar:
     """Class for Bar objects"""
 
-    def __init__(self, y : int, beats : int) -> None:
+    def __init__(self, y: int, beats: int) -> None:
         # y coord of start of bar
         self.y = y
 
@@ -19,7 +19,7 @@ class Bar:
 
         self.pad = 0
 
-    def shift_bar(self, change : int) -> None:
+    def shift_bar(self, change: int) -> None:
         """Shift the y-coordinates of the entire bar"""
 
         self.y += change
@@ -37,7 +37,7 @@ class Bar:
 
         return self.chords[index + 1]
 
-    def get_prev_chord(self, chord : Chord) -> Chord | None:
+    def get_prev_chord(self, chord: Chord) -> Chord | None:
         """Get the previous chord"""
 
         index = self.chords.index(chord)
@@ -50,7 +50,7 @@ class Bar:
     def redo_y(self) -> None:
         """Readjust y-coordinates of all chords in the bar"""
 
-        chord : Chord | None = self.chords[0]
+        chord: Chord | None = self.chords[0]
 
         y = self.y + 4
 
@@ -84,7 +84,7 @@ class Bar:
         """Returns the beat index and chord object of the last chord in the Bar"""
         return self.chords[-1]
 
-    def half_chord(self, chord : Chord) -> Chord:
+    def half_chord(self, chord: Chord) -> Chord:
         """Halve the length of the given chord"""
         index = self.chords.index(chord)
 

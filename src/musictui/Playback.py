@@ -28,7 +28,7 @@ class Playback:
     }
 
     @staticmethod
-    def create_audio(score : list[Bar], file : str, key : str) -> None:
+    def create_audio(score: list[Bar], file: str, key: str) -> None:
         """Generate a .wav file from the given score and key"""
         chords = Playback.score_to_playback(score, key)
 
@@ -41,7 +41,7 @@ class Playback:
         Playback.play_audio(file + ".wav")
 
     @staticmethod
-    def play_audio(file : str) -> None:
+    def play_audio(file: str) -> None:
         """Play the .wav file given"""
         pygame.init()
         mixer.init()
@@ -61,14 +61,14 @@ class Playback:
         return mixer.music.get_busy()
 
     @staticmethod
-    def score_to_playback(score: list[Bar], key : str) -> list[object]:
+    def score_to_playback(score: list[Bar], key: str) -> list[object]:
         """Generate sonic vectors for each chord in the score"""
 
         chord_list = []
         for bar in score:
             chord_list.extend(bar.chords)
 
-        chords : list[object] = []
+        chords: list[object] = []
 
         index = 0
         length: float = 0
@@ -107,7 +107,7 @@ class Playback:
         return chords
 
     @staticmethod
-    def chord_to_pitches(chord : Chord, key : str) -> list[int] | None:
+    def chord_to_pitches(chord: Chord, key: str) -> list[int] | None:
         """Standardise all notes to linear scale including flats and sharps"""
 
         xvalues = []

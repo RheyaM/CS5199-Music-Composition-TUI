@@ -1,6 +1,7 @@
 from __future__ import annotations
 from .Note import Note
 
+
 class Chord:
     """Class for Chord objects"""
 
@@ -27,6 +28,7 @@ class Chord:
         new_note = Note(pitch)
         self.notes.append(new_note)
         self.notes = sorted(self.notes, key=lambda x: x.pitch)
+
 
         return new_note
 
@@ -77,7 +79,7 @@ class Chord:
 
         return None
 
-    def shift_chord(self, change : int) -> None:
+    def shift_chord(self, change: int) -> None:
         """Shift the y-coordinate of the chord"""
         self.y += change
 
@@ -95,7 +97,7 @@ class Chord:
 
         return new_chord
 
-    def identical(self, next_chord : Chord) -> bool:
+    def identical(self, next_chord: Chord) -> bool:
         """Determine whether a chord is identical to the given one"""
         i = 0
 

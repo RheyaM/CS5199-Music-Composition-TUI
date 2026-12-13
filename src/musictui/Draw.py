@@ -95,7 +95,7 @@ class Draw:
         pad.addstr(x + 2, y, dom)
 
     @staticmethod
-    def draw_key_sig(pad : curses.window, y : int, key : str) -> None:
+    def draw_key_sig(pad: curses.window, y: int, key: str) -> None:
         """Draw the key signature starting at the given y coordinate"""
         if key[1] == "b" or key == "F Major":
             char = "♭"
@@ -181,7 +181,7 @@ class Draw:
             pad.addstr(x, y + 2, "•")
 
     @staticmethod
-    def draw_tie(pad : curses.window, chord : Chord) -> None:
+    def draw_tie(pad: curses.window, chord: Chord) -> None:
         """Draw a tie from the current chord to the next"""
         y = chord.y
         x = chord.notes[-1].pitch
@@ -201,7 +201,7 @@ class Draw:
         pad.addstr(linex, y, chars[1] + chars[2])
 
     @staticmethod
-    def empty_stave_region(pad : curses.window, y : int) -> None:
+    def empty_stave_region(pad: curses.window, y: int) -> None:
         """Empty the stave at the given y"""
         for x in range(0, 26):
             pad.addstr(x, y - 1, "    ")
@@ -209,7 +209,7 @@ class Draw:
             pad.addstr(x, y - 1, "────")
 
     @staticmethod
-    def draw_hints(pad : curses.window, width : int) -> None: 
+    def draw_hints(pad: curses.window, width: int) -> None:
         """Draw hints at the bottom of the screen"""
         pad.erase()
 
@@ -332,7 +332,9 @@ class Draw:
         Draw.draw_all_ties(score, pads)
 
     @staticmethod
-    def draw_bar(proj: Project, pads: list[curses.window], bar_index: int, stave_height: int) -> None:
+    def draw_bar(
+        proj: Project, pads: list[curses.window], bar_index: int, stave_height: int
+    ) -> None:
         """Draw bar score[bar_index] onto the stave."""
 
         score = proj.score
@@ -390,7 +392,7 @@ class Draw:
         Draw.draw_all_ties(score, pads)
 
     @staticmethod
-    def draw_all_ties(score : list[Bar], pads : list[curses.window]):
+    def draw_all_ties(score: list[Bar], pads: list[curses.window]):
         """Draw ties onto all bars"""
         for _bar in score:
             for chord in _bar.chords:
