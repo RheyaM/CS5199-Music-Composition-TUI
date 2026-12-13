@@ -301,14 +301,14 @@ def check_terminal_size() -> bool:
 
 
 def set_currents(
-    proj: Project, bar: int, chord: int | None = None, note: int | None = None
+    proj: Project, _bar: int, chord: int | None = None, note: int | None = None
 ) -> None:
     """Set current_bar, current_chord and current_note to the given values"""
     global current_bar
     global current_chord
     global current_note
 
-    current_bar = bar
+    current_bar = _bar
     if chord is not None:
         current_chord = proj.get_bar(current_bar).chords[chord]
 
@@ -629,7 +629,6 @@ def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     pads.append(stave_pad)
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-    # navigate_to_note()
 
 
 def set_up_textbox(proj: Project) -> curses.window:
@@ -638,7 +637,6 @@ def set_up_textbox(proj: Project) -> curses.window:
     textbox.addstr(1, 0, Representation.score_to_string(proj))
 
     return textbox
-
 
 def set_up_hints() -> curses.window:
     """Set up the pad for hints at the bottom of the TUI"""

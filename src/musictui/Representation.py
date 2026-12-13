@@ -136,7 +136,7 @@ class Representation:
         if beats_match is None:
             raise InvalidStringFormat
 
-        beats = int(beats_match.group(1))
+        beats = beats_match.group(1)
         notes = string[beats_match.end(1) + 1 : :]
 
         key_match = re.search("K:(.+)_", notes)

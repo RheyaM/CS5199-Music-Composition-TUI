@@ -246,7 +246,8 @@ class Draw:
             Draw.draw_rest(pad, chord)
 
         if chord.tie:
-            if chord.notes[-1].pitch > 10:
+            furthest_dist = Draw.determine_furthest_dist([note.pitch for note in chord.notes])
+            if furthest_dist > 0:
                 pad.addstr(chord.notes[-1].pitch + 1, chord.y + 1, "\\_")
             else:
                 pad.addstr(chord.notes[0].pitch - 1, chord.y + 1, "/▔")

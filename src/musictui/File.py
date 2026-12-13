@@ -32,7 +32,7 @@ class File:
         if text == "":
             return None, file
 
-        with open(text, "r", encoding="utf-8") as myfile:
+        with open("Masterpieces/" + text, "r", encoding="utf-8") as myfile:
             string = myfile.read().replace("\n", "")
         myfile.close()
 
@@ -56,7 +56,7 @@ class File:
     ) -> str:
         """Save the current score to the current file name"""
         if file != "":
-            with open(file, "w", encoding="utf-8") as myfile:
+            with open("Masterpieces/" + file, "w", encoding="utf-8") as myfile:
                 myfile.write(textbox.instr(1, 0).decode("utf-8"))
 
             myfile.close()
@@ -84,7 +84,7 @@ class File:
         text = box.gather().replace("\n", "").replace(" ", "")
 
         if text != "":
-            with open(text + ".txt", "w", encoding="utf-8") as myfile:
+            with open("Masterpieces/" + text + ".txt", "w", encoding="utf-8") as myfile:
                 myfile.write(textbox.instr(1, 0).decode("utf-8"))
             myfile.close()
             file = text + ".txt"
