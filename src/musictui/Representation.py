@@ -57,7 +57,8 @@ class Representation:
 
         score = proj.score
         beats = proj.beats
-        string = "B:" + str(beats) + "."
+        key = proj.key
+        string = "B:" + str(beats) + "_" + "K:" + str(key) + "_"
         current_len = 0.0
 
         string += "|"
@@ -129,28 +130,42 @@ class Representation:
         return note
 
     @staticmethod
+    def extract_project_attributes(string: str) -> list[str]:
+        """Extract key and time signature from the string"""
+        beats_match = re.search("B:(\d)_", string)
+        if beats_match is None:
+            raise InvalidStringFormat
+
+        beats = int(beats_match.group(1))
+        notes = string[beats_match.end(1) + 1 : :]
+
+        key_match = re.search("K:(.+)_", notes)
+        if key_match is None:
+            raise InvalidStringFormat
+
+        key = key_match.group(1)
+        notes = notes[key_match.end(1) + 1 : :]
+
+        return [beats, key, notes]
+
+
+    @staticmethod
     def string_to_proj(string: str) -> Project:
         """Parse the given string and create score list"""
 
         score = []
 
-        index = string.index(".")
-
-        beats_match = re.search("B:(\d)\.", string)
-        if beats_match is None:
-            raise InvalidStringFormat
-
-        beats = int(beats_match.group(1))
-        notes = string[index + 1 : :]
+        [beats, key, notes] = Representation.extract_project_attributes(string)
 
         # While there are still bars to extract
         while len(notes) > 1:
-            [bar, notes] = Representation.extract_bar(notes, beats)
-            score.append(bar)
+            [_bar, notes] = Representation.extract_bar(notes, beats)
+            score.append(_bar)
 
         proj = Project()
         proj.score = score
         proj.beats = beats
+        proj.key = key
 
         return proj
 

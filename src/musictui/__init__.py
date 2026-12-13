@@ -1216,23 +1216,42 @@ def delete_prev_tie(proj: Project) -> None:
         prev_chord.tie = False
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-def closest_note(proj: Project, note: str) -> int:
-    """Given a note, determines the closest of that note to the prev chord or current notes"""
+def closest_note(proj: Project, note: str) -> int | None:
+    """Given a note, determines the smartest pitch considering existing or previous notes"""
     current = NOTE_DICT[note]
+
+    # Determine the comparison note
     if not current_chord.rest:
         high = current_chord.notes[0].pitch
     else:
         [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-        if prev_bar is None:
-            return current
-        high = prev_chord.notes[0].pitch
+        high = 16 if prev_bar is None else prev_chord.notes[0].pitch
+
+    # Which direction to shift the note in
+    direction = -1 if current > high else 1
 
     while abs(current - high) > 3:
-        direction = -1 if current > high else 1
         current += 7 * direction
 
-    return current
+    note_pitches = [note.pitch for note in current_chord.notes]
 
+    # If the ideal pitch is not already on the stave
+    if current not in note_pitches and 2 <= current <= STAVE_HEIGHT - 2:
+        return current
+
+    # Otherwise, determine the next best pitch
+    upper, lower = current, current
+    while upper >= 2 or lower <= STAVE_HEIGHT - 2:
+
+        upper += -7
+        lower += 7
+
+        if upper >= 2 and upper not in note_pitches:
+            return upper
+
+        if lower <= STAVE_HEIGHT - 2 and lower not in note_pitches:
+            return lower
+    return None
 
 def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) -> None:
     """Add the given note to the current chord"""
@@ -1240,9 +1259,10 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
 
     note_code = ord(note)
     lowercase_note = note.lower()
-    x = NOTE_DICT[lowercase_note]
 
     x = closest_note(proj, lowercase_note)
+    if x is None:
+        return
 
     navigate_away_from(stave_pad)
 
