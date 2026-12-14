@@ -56,9 +56,7 @@ class Representation:
         """Parsing the score list to a string"""
 
         score = proj.score
-        beats = proj.beats
-        key = proj.key
-        string = "B:" + str(beats) + "_" + "K:" + str(key) + "_"
+        string = "BPM:" + str(proj.bpm) + "_B:" + str(proj.beats) + "_K:" + str(proj.key) + "_"
         current_len = 0.0
 
         string += "|"
@@ -131,7 +129,15 @@ class Representation:
 
     @staticmethod
     def extract_project_attributes(string: str) -> list[str]:
-        """Extract key and time signature from the string"""
+        """Extract bpm, key and time signature from the string"""
+
+        bpm_match = re.search("BPM:(\d)_", string)
+        if bpm_match is None:
+            raise InvalidStringFormat
+
+        bpm = bpm_match.group(1)
+        notes = string[bpm_match.end(1) + 1 : :]
+
         beats_match = re.search("B:(\d)_", string)
         if beats_match is None:
             raise InvalidStringFormat
@@ -146,7 +152,7 @@ class Representation:
         key = key_match.group(1)
         notes = notes[key_match.end(1) + 1 : :]
 
-        return [beats, key, notes]
+        return [bpm, beats, key, notes]
 
     @staticmethod
     def string_to_proj(string: str) -> Project:
@@ -154,8 +160,9 @@ class Representation:
 
         score = []
 
-        [beats_str, key, notes] = Representation.extract_project_attributes(string)
+        [bpm_str, beats_str, key, notes] = Representation.extract_project_attributes(string)
         beats = int(beats_str)
+        bpm = int(bpm_str)
         notes = notes.replace(" ", "")
 
         # While there are still bars to extract
@@ -167,6 +174,7 @@ class Representation:
         proj.score = score
         proj.beats = beats
         proj.key = key
+        proj.bpm = bpm
 
         return proj
 
@@ -351,6 +359,7 @@ class Representation:
         score = proj.score
         beats = proj.beats
         key = proj.key
+        bpm = proj.bpm
 
         string = '\\version "2.26.0"{ \\fixed c\' { \\numericTimeSignature '
 
@@ -367,6 +376,8 @@ class Representation:
         [pitch, mode] = key.split(" ")
         pitch = pitch.replace("#", "is").replace("b", "es").lower()
         string += f"\\key {pitch} \\{mode.lower()} "
+
+        string += f"\\tempo 4 = {bpm}"
 
         current_length = ""
 

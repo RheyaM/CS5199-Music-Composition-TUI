@@ -3,7 +3,7 @@ import sys
 import math
 from curses import wrapper
 from cursesmenu import CursesMenu
-from cursesmenu.items import ExitItem, SubmenuItem
+from cursesmenu.items import ExitItem, SubmenuItem, MenuItem
 from .Objects.Bar import Bar
 from .Representation import Representation
 from .Objects.Chord import Chord
@@ -192,7 +192,7 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "k":
-                [key, time] = create_menu()
+                [key, time] = create_menu(proj, stdscr)
                 parse_menu_selections(proj, key, time)
                 set_curses_modes(stdscr)
 
@@ -259,6 +259,26 @@ def main_program(stdscr: curses.window) -> None:
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
 
+def change_bpm(proj: Project, stdscr: curses.window) -> None:
+    """Create a textbox for new bpm input"""
+    # Between like 20 and 350?
+    stdscr.clear()
+    
+    stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
+    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
+    text = File.create_textbox(stdscr_height, stdscr)
+
+    if text.isdigit():
+        if int(text) >= 350:
+            proj.bpm = 350
+        elif int(text) <= 20:
+            proj.bpm = 20
+        else:
+            proj.bpm = int(text)
+
+        Draw.draw_beginning(proj, pads[0])
+
+
 
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
@@ -267,7 +287,7 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
         pad.clear()
 
     try:
-        new_proj, file = File.load(file, stdscr, stdscr_height, pads)
+        new_proj, file = File.load(file, stdscr, stdscr_height)
         if new_proj is not None:
             proj = new_proj
 
@@ -420,7 +440,7 @@ def set_curses_modes(stdscr: curses.window) -> None:
     stdscr.keypad(True)
 
 
-def create_menu() -> tuple[str | None, int | None]:
+def create_menu(proj: Project, stdscr: curses.window) -> tuple[str | None, int | None]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
 
     curses.nocbreak()
@@ -447,26 +467,38 @@ def create_menu() -> tuple[str | None, int | None]:
         time_signature_list, "Select a time signature"
     )
     key_submenu = CursesMenu.make_selection_menu(key_list, "Select a key signature")
-    time_submenu_item = SubmenuItem("Time Signature", time_submenu, menu=menu)
-    key_submenu_item = SubmenuItem("Key Signature", key_submenu, menu=menu)
+    time_submenu_item = SubmenuItem("Change Time Signature", time_submenu, menu=menu)
+    key_submenu_item = SubmenuItem("Change Key Signature", key_submenu, menu=menu)
+    bpm_item = MenuItem("Change bpm", menu=menu)
+
     quit_item = ExitItem(menu=menu)
     time_submenu.items.append(quit_item)
     key_submenu.items.append(quit_item)
 
     menu.items.append(time_submenu_item)
     menu.items.append(key_submenu_item)
+    menu.items.append(bpm_item)
 
-    menu.show()
-    menu.join()
+    menu.start()
+    # menu.join() 
+
+    while menu.is_alive():
+        if menu.selected_option == 2:
+            menu.pause()
+            change_bpm(proj, stdscr)
+            menu.selected_option = -1
+            menu.draw()
+            menu.resume()
+    
     time_selection = time_submenu.selected_option
     key_selection = key_submenu.selected_option
+
+    # open("log.txt", "a").write("\n" + str(menu.))
 
     new_key = None if key_selection == -1 else key_list[key_selection]
     new_beats = (
         None if time_selection == -1 else int(time_signature_list[time_selection][0])
     )
-
-    # set_curses_modes(stdscr)
 
     return new_key, new_beats
 

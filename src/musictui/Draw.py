@@ -69,8 +69,6 @@ class Draw:
     def draw_beginning(proj: Project, pad: curses.window) -> None:
         """Draw the beginning of the stave, including treble clef, time & key signatures"""
 
-        beats = proj.beats
-        key = proj.key
         length = 15
 
         pad.addstr(Draw.MIDDLE_C - 3, 0, "┎" + ("─" * length))
@@ -82,10 +80,11 @@ class Draw:
             pad.addstr(i, 0, "┃" + (" " * length))
 
         pad.addstr(Draw.MIDDLE_C + 5, 0, "┖" + ("─" * length))
+        pad.addstr(Draw.MIDDLE_C - 4, 0, "bpm = " + str(proj.bpm))
 
         Draw.draw_treble(pad, Draw.MIDDLE_C - 3, 4)
-        Draw.draw_time_sig(pad, Draw.MIDDLE_C, 10, str(beats), "4")
-        Draw.draw_key_sig(pad, 12, key)
+        Draw.draw_time_sig(pad, Draw.MIDDLE_C, 10, str(proj.beats), "4")
+        Draw.draw_key_sig(pad, 12, proj.key)
 
     @staticmethod
     def draw_time_sig(pad: curses.window, x: int, y: int, num: str, dom: str) -> None:

@@ -14,20 +14,13 @@ class File:
 
     @staticmethod
     def load(
-        file: str, stdscr: curses.window, stdscr_height: int, pads: list[curses.window]
-    ) -> tuple[Project | None, str]:
+        file: str, stdscr: curses.window, stdscr_height: int) -> tuple[Project | None, str]:
         """Loading a new score"""
 
         stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
         stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
 
-        textinput = curses.newwin(2, 41, stdscr_height - 5, 2)
-        box = Textbox(textinput)
-        rectangle(stdscr, stdscr_height - 6, 1, stdscr_height - 3, 43)
-        stdscr.refresh()
-
-        box.edit(File.input_box_key_inputs)
-        text = box.gather().replace("\n", "").replace(" ", "")
+        text = File.create_textbox(stdscr_height, stdscr)
 
         if text == "":
             return None, file
@@ -42,6 +35,22 @@ class File:
         return proj, file
 
     @staticmethod
+    def create_textbox(stdscr_height: int, stdscr: curses.window) -> str:
+        """Create a Curses Textbox at the bottom of the terminal screen, return the input"""
+        textinput = curses.newwin(2, 41, stdscr_height - 5, 2)
+        box = Textbox(textinput)
+        rectangle(stdscr, stdscr_height - 6, 1, stdscr_height - 3, 43)
+        stdscr.refresh()
+
+        box.edit(File.input_box_key_inputs)
+        text = box.gather().replace("\n", "").replace(" ", "")
+
+        stdscr.clear()
+        stdscr.refresh()
+
+        return text
+
+    @staticmethod
     def input_box_key_inputs(x: int) -> int:
         """Alternative integer returns for textboxes"""
         if x == 10:
@@ -54,7 +63,7 @@ class File:
     def save(
         file: str, stdscr: curses.window, textbox: curses.window, stdscr_height: int
     ) -> str:
-        """Save the current score to the current file name"""
+        """Save the score to the current file name. Calls saveas() if there is no file name"""
         if file != "":
             with open("Masterpieces/" + file, "w", encoding="utf-8") as myfile:
                 myfile.write(textbox.instr(1, 0).decode("utf-8"))
@@ -75,13 +84,7 @@ class File:
         stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
         stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
 
-        textinput = curses.newwin(2, 41, stdscr_height - 5, 2)
-        box = Textbox(textinput)
-        rectangle(stdscr, stdscr_height - 6, 1, stdscr_height - 3, 43)
-        stdscr.refresh()
-
-        box.edit(File.input_box_key_inputs)
-        text = box.gather().replace("\n", "").replace(" ", "")
+        text = File.create_textbox(stdscr_height, stdscr)
 
         if text != "":
             with open("Masterpieces/" + text + ".txt", "w", encoding="utf-8") as myfile:
@@ -90,15 +93,13 @@ class File:
             file = text + ".txt"
 
         stdscr.clear()
-        textinput.erase()
-
         stdscr.refresh()
 
         return file
 
     @staticmethod
     def export_to_lilypond(file: str, string: str) -> None:
-        """Calling the makeLilypond shell script to compile a pdf of the current score"""
+        """Create a .ly file and PDF using the lilypond library"""
 
         if file == "":
             lilypond_file = "Exports/Untitled.ly"
