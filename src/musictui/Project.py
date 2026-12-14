@@ -66,3 +66,11 @@ class Project:
         """Reset a project's score to two empty bars"""
         first_bar = Bar(15, self.beats)
         self.score = [first_bar, Bar(first_bar.endy, self.beats)]
+
+    def delete_prev_tie(self, current_bar: int, current_chord: Chord) -> bool:
+        """Remove the tie from the chord preceding the given one"""
+        [prev_bar, prev_chord] = self.move_left(current_bar, current_chord)
+        if prev_bar is not None and prev_chord is not None:
+            prev_chord.tie = False
+            return True
+        return False

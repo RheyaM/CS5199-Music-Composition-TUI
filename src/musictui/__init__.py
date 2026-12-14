@@ -22,31 +22,7 @@ from .Exceptions import (
 # This allows easier adjustment of fixed coordinates if the maximum size of the stave is changes
 MIDDLE_C: int = 9
 
-NOTE_DICT: dict[str, int] = {
-    "c": MIDDLE_C + 7,
-    "d": MIDDLE_C + 6,
-    "e": MIDDLE_C + 5,
-    "f": MIDDLE_C + 4,
-    "g": MIDDLE_C + 3,
-    "a": MIDDLE_C + 2,
-    "b": MIDDLE_C + 1,
-}
-ALL_NOTES: list[str] = [
-    "c",
-    "C",
-    "d",
-    "D",
-    "e",
-    "E",
-    "f",
-    "F",
-    "g",
-    "G",
-    "a",
-    "A",
-    "b",
-    "B",
-]
+ALL_NOTES: list[str] = ["c", "d", "e", "f", "g", "a", "b"]
 
 pads: list[curses.window] = []
 visible: list[int] = []  # Indexes of pads which are currently fully visible in pads
@@ -57,7 +33,7 @@ current_note: Note  # Note object
 
 # For each change to the score, store the string representation
 # and the current bar, chord and note
-prev_stack: list[tuple[str, int, int, int]] = [("B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)]
+prev_stack: list[tuple[str, int, int, int]] = [("BPM:120_B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)]
 
 # stave_height - to determine how many octaves we can use
 STAVE_HEIGHT: int = 26
@@ -219,7 +195,7 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case _:
-                if char in ALL_NOTES:
+                if char.lower() in ALL_NOTES:
                     parse_note(proj, proj.get_bar(current_bar), stave_pad, char)
 
                 elif len(char) > 1:
@@ -261,10 +237,9 @@ def main_program(stdscr: curses.window) -> None:
 
 def change_bpm(proj: Project, stdscr: curses.window) -> None:
     """Create a textbox for new bpm input"""
-    # Between like 20 and 350?
     stdscr.clear()
-    
-    stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
+
+    stdscr.addstr(stdscr_height - 7, 1, "Input the bpm")
     stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
     text = File.create_textbox(stdscr_height, stdscr)
 
@@ -277,8 +252,6 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
             proj.bpm = int(text)
 
         Draw.draw_beginning(proj, pads[0])
-
-
 
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
@@ -411,7 +384,6 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
     return proj
 
-
 def string_mode_key_inputs(x: int) -> int:
     """Alternative integer returns for string_mode"""
     if x == 104 or x == 113:
@@ -428,14 +400,9 @@ def set_curses_modes(stdscr: curses.window) -> None:
     curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_CYAN)
     curses.init_pair(2, curses.COLOR_WHITE, -1)
 
-    # Setting the cursor to invisible
-    curses.curs_set(0)
-
-    # User input will not be printed onto the screen
-    curses.noecho()
-
-    # Each keystroke will be read without 'Enter' being pressed
-    curses.cbreak()
+    curses.curs_set(0) # Setting the cursor to invisible
+    curses.noecho() # User input will not be printed onto the screen    
+    curses.cbreak() # Each keystroke will be read without 'Enter' being pressed
 
     stdscr.keypad(True)
 
@@ -489,11 +456,9 @@ def create_menu(proj: Project, stdscr: curses.window) -> tuple[str | None, int |
             menu.selected_option = -1
             menu.draw()
             menu.resume()
-    
+
     time_selection = time_submenu.selected_option
     key_selection = key_submenu.selected_option
-
-    # open("log.txt", "a").write("\n" + str(menu.))
 
     new_key = None if key_selection == -1 else key_list[key_selection]
     new_beats = (
@@ -610,7 +575,6 @@ def undo(proj: Project) -> Project:
     proj = Representation.string_to_proj(string)
 
     set_currents(proj, bar_index, chord_index, note_index)
-
     redo_all_pads(proj.score)
     shift_visible(proj.score, proj.get_bar(current_bar).pad)
 
@@ -622,7 +586,6 @@ def undo(proj: Project) -> Project:
 def change_to_score(current_chords: list[Chord], new_string: str) -> None:
     """Update the string textbox and the stack of previous strings"""
 
-    # update prev_stack, keep the latest 10 changes
     current_chord_index: int = current_chords.index(current_chord)
     chord: Chord = current_chords[current_chord_index]
     current_note_index: int = chord.notes.index(current_note)
@@ -721,14 +684,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         pad: curses.window = pads[index]
         [top, bottom] = get_pad_min_max(score, index)
 
-        pad.refresh(
-            top,
-            0,
-            x,
-            0,
-            min(x + (bottom - top) + 1, stdscr_height - 6),
-            stdscr_width - 2,
-        )
+        pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 6), stdscr_width - 2)
         x += bottom - top
 
     # If there is space for a partly visible stave
@@ -736,14 +692,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         pad = pads[visible[-1] + 1]
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
-        pad.refresh(
-            top,
-            0,
-            x,
-            0,
-            min(x + (bottom - top) + 1, stdscr_height - 7),
-            stdscr_width - 2,
-        )
+        pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2)
 
     else:
         for i in range(x, stdscr_height - 6):
@@ -846,13 +795,10 @@ def redo_all_pads(score: list[Bar]) -> None:
 
 
 def dec_length(score: list[Bar]) -> None:
-    """Decrease the length of the current chords"""
-
-    # Do not decrease the length of a tied chord
+    """Decrease the length of the current chord"""
     if current_chord.tie:
         return
 
-    # Minimum chord length
     if current_chord.length <= 0.0625:
         return
 
@@ -1123,7 +1069,10 @@ def transpose(proj: Project, direction: str, change: int) -> None:
         current_chord.notes = sorted(current_chord.notes, key=lambda x: x.pitch)
 
         # if previous note was tied, the tie should be deleted
-        delete_prev_tie(proj)
+        if proj.delete_prev_tie(current_bar, current_chord):
+            Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+        # TODO: if the transposed note is tied, the tied note should be transposed too
 
     Draw.draw_chord(pads[proj.score[current_bar].pad], current_chord, STAVE_HEIGHT)
 
@@ -1147,20 +1096,12 @@ def remove_note(proj: Project, pad: curses.window) -> None:
 
         # If the note was tied to the previous one, it must be un-tied
         if current_chord.rest:
-            delete_prev_tie(proj)
-
-
-def delete_prev_tie(proj: Project) -> None:
-    """Remove a tie from the previous chord"""
-    [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-    if prev_bar is not None and prev_chord is not None:
-        prev_chord.tie = False
-        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
+            if proj.delete_prev_tie(current_bar, current_chord):
+                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 def closest_note(proj: Project, note: str) -> int | None:
     """Given a note, determines the smartest pitch considering existing or previous notes"""
-    current = NOTE_DICT[note]
+    current = Representation.NOTE_DICT[note]
 
     # Determine the comparison note
     if not current_chord.rest:
