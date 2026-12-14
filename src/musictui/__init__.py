@@ -16,6 +16,7 @@ from .Exceptions import (
     InvalidCharException,
     ExitTextBoxException,
     NoLengthGivenException,
+    InvalidStringFormat
 )
 
 # MIDDLE_C determines the x-coordinates of many features (rests, notes, treble clef, etc.)
@@ -168,8 +169,8 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "k":
-                [key, time] = create_menu(proj, stdscr)
-                parse_menu_selections(proj, key, time)
+                [proj, file] = create_menu(proj, stdscr, file, textbox)
+                # parse_menu_selections(proj, key, time)
                 set_curses_modes(stdscr)
 
             case "h":
@@ -214,7 +215,7 @@ def main_program(stdscr: curses.window) -> None:
                     shift_visible(proj.score, len(pads) - 1)
 
                 else:
-                    open("log.txt", "a").write("\nunknown char input: " + str(char))
+                    open("log.txt", "a").write("\nUnknown char input: " + str(char))
 
         navigate_to_note(get_current_pad(proj))
 
@@ -263,12 +264,15 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
         new_proj, file = File.load(file, stdscr, stdscr_height)
         if new_proj is not None:
             proj = new_proj
-
         del prev_stack[:]
 
     except FileNotFoundError as e:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write("\n" + str(e))
+
+    except InvalidStringFormat as e:
+        with open("log.txt", "a", encoding="utf8") as myfile:
+            myfile.write("\n" + str("HEYYYYYY"))
 
     set_currents(proj, 0, 0, 0)
     redo_all_pads(proj.score)
@@ -407,7 +411,7 @@ def set_curses_modes(stdscr: curses.window) -> None:
     stdscr.keypad(True)
 
 
-def create_menu(proj: Project, stdscr: curses.window) -> tuple[str | None, int | None]:
+def create_menu(proj: Project, stdscr: curses.window, file: str, textbox: curses.window) -> tuple[Project, str]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
 
     curses.nocbreak()
@@ -425,54 +429,105 @@ def create_menu(proj: Project, stdscr: curses.window) -> tuple[str | None, int |
         "Eb Major",
         "Bb Major",
         "F Major",
+        "Cancel"
     ]
-    time_signature_list = ["2 / 4", "3 / 4", "4 / 4"]
+    time_signature_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
 
     menu = CursesMenu("Project Settings")
 
-    time_submenu = CursesMenu.make_selection_menu(
-        time_signature_list, "Select a time signature"
-    )
-    key_submenu = CursesMenu.make_selection_menu(key_list, "Select a key signature")
-    time_submenu_item = SubmenuItem("Change Time Signature", time_submenu, menu=menu)
-    key_submenu_item = SubmenuItem("Change Key Signature", key_submenu, menu=menu)
-    bpm_item = MenuItem("Change bpm", menu=menu)
-
     quit_item = ExitItem(menu=menu)
-    time_submenu.items.append(quit_item)
-    key_submenu.items.append(quit_item)
 
-    menu.items.append(time_submenu_item)
-    menu.items.append(key_submenu_item)
-    menu.items.append(bpm_item)
+    menu.items.append(MenuItem("Save Project", menu=menu))
+    menu.items.append(MenuItem("Save Project As", menu=menu))
+    menu.items.append(MenuItem("Load Project", menu=menu))
+    menu.items.append(MenuItem("Change Time Signature", menu=menu))
+    menu.items.append(MenuItem("Change Key Signature", menu=menu))
+    menu.items.append(MenuItem("Change bpm", menu=menu))
 
     menu.start()
-    # menu.join() 
+    menu.wait_for_start()
 
-    while menu.is_alive():
-        if menu.selected_option == 2:
-            menu.pause()
-            change_bpm(proj, stdscr)
-            menu.selected_option = -1
-            menu.draw()
-            menu.resume()
+    time_selection = -1
+    key_selection = -1
 
-    time_selection = time_submenu.selected_option
-    key_selection = key_submenu.selected_option
 
-    new_key = None if key_selection == -1 else key_list[key_selection]
+    while menu.is_running():
+        
+        match menu.selected_option:
+            case 0:
+                menu.pause()
+                file = File.save(file, stdscr, textbox, stdscr_height)
+
+            case 1:
+                menu.pause()
+                file = File.save_as(file, stdscr, textbox, stdscr_height)
+
+            case 2:
+                menu.pause()
+                proj, file = load(file, proj, stdscr)
+
+            case 3:
+                menu.pause()
+                time_selection = CursesMenu.get_selection(time_signature_list, "Select a time signature")
+
+
+            case 4:
+                menu.pause()
+                key_selection = CursesMenu.get_selection(key_list, "Select a key signature")
+
+            case 5:
+                menu.pause()
+                change_bpm(proj, stdscr)
+
+
     new_beats = (
-        None if time_selection == -1 else int(time_signature_list[time_selection][0])
+        None if time_selection in [-1, 3] else int(time_signature_list[time_selection][0])
     )
+    if new_beats is not None:
+        change_time_sig(proj, new_beats)
 
-    return new_key, new_beats
+    new_key = None if key_selection in [-1, 12] else key_list[key_selection]
 
+    if new_key is not None:
+        change_key(proj, new_key)
+
+    return proj, file
+
+def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
+    """Format the project into the new, given time signature"""
+
+    score = proj.score
+    new_score = redo_bar_lengths(score, time)
+
+    for _bar in new_score:
+        _bar.redo_y()
+
+        # Preserving the current_chord
+        if current_chord in _bar.chords:
+            set_currents(proj, new_score.index(_bar))
+
+    return new_score
+
+def change_time_sig(proj: Project, time: int) -> None:
+    """Update the project's time signature"""
+    proj.score = change_score_time_sig(proj, time)
+    proj.beats = time
+
+    redo_all_pads(proj.score)
+    shift_visible(proj.score, 0)
+
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+def change_key(proj: Project, new_key: str) -> None:
+    """Update the project's key signature"""
+    proj.key = new_key
+    Draw.draw_beginning(proj, pads[0])
 
 def parse_menu_selections(proj: Project, key: str | None, time: int | None) -> None:
     """Take menu selections and update proj as needed"""
 
     if time is not None:
-        proj.score = change_time_signature(proj, time)
+        proj.score = change_score_time_sig(proj, time)
         proj.beats = time
 
         redo_all_pads(proj.score)
@@ -548,20 +603,6 @@ def redo_bar_lengths(score: list[Bar], length: int) -> list[Bar]:
     return new_score
 
 
-def change_time_signature(proj: Project, new_beats: int) -> list[Bar]:
-    """Format the project into the new, given time signature"""
-
-    score = proj.score
-    new_score = redo_bar_lengths(score, new_beats)
-
-    for _bar in new_score:
-        _bar.redo_y()
-
-        # Preserving the current_chord
-        if current_chord in _bar.chords:
-            set_currents(proj, new_score.index(_bar))
-
-    return new_score
 
 
 def undo(proj: Project) -> Project:

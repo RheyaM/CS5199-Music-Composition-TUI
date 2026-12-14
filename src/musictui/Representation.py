@@ -131,7 +131,7 @@ class Representation:
     def extract_project_attributes(string: str) -> list[str]:
         """Extract bpm, key and time signature from the string"""
 
-        bpm_match = re.search("BPM:(\d)_", string)
+        bpm_match = re.search("BPM:(\d+)_", string)
         if bpm_match is None:
             raise InvalidStringFormat
 
