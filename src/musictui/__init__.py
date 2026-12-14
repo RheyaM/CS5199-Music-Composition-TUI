@@ -16,7 +16,7 @@ from .Exceptions import (
     InvalidCharException,
     ExitTextBoxException,
     NoLengthGivenException,
-    InvalidStringFormat
+    InvalidStringFormat,
 )
 
 # MIDDLE_C determines the x-coordinates of many features (rests, notes, treble clef, etc.)
@@ -34,7 +34,9 @@ current_note: Note  # Note object
 
 # For each change to the score, store the string representation
 # and the current bar, chord and note
-prev_stack: list[tuple[str, int, int, int]] = [("BPM:120_B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)]
+prev_stack: list[tuple[str, int, int, int]] = [
+    ("BPM:120_B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)
+]
 
 # stave_height - to determine how many octaves we can use
 STAVE_HEIGHT: int = 26
@@ -113,20 +115,8 @@ def main_program(stdscr: curses.window) -> None:
             case "KEY_SF":
                 transpose(proj, "down", 7)
 
-            case "#":
-                toggle_note_attribute(stave_pad, "sharp")
-
-            case "-":
-                toggle_note_attribute(stave_pad, "flat")
-
-            case "n":
-                toggle_note_attribute(stave_pad, "natural")
-
-            case "!":
-                toggle_note_attribute(stave_pad, "staccato")
-
-            case ">":
-                toggle_note_attribute(stave_pad, "accent")
+            case "#" | "-" | "n" | "!" | ">":
+                toggle_note_attribute(stave_pad, char)
 
             case "t":
                 add_tie(proj)
@@ -139,14 +129,6 @@ def main_program(stdscr: curses.window) -> None:
                 inc_length(proj)
                 Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
 
-            case "s":
-                file = File.save(file, stdscr, textbox, stdscr_height)
-                change_made = False
-
-            case "S":
-                file = File.save_as(file, stdscr, textbox, stdscr_height)
-                change_made = False
-
             case "p":
                 play_audio(proj, file)
                 change_made = False
@@ -155,22 +137,21 @@ def main_program(stdscr: curses.window) -> None:
                 Playback.stop_audio()
                 change_made = False
 
-            case "l" | "L":
-                [proj, file] = load(file, proj, stdscr)
-
             case "z":
                 proj = undo(proj)
                 change_made = False
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-            case "m":
-                lilypond_string = Representation.score_to_lilypond(proj)
-                File.export_to_lilypond(file, lilypond_string)
+            case "s":
+                file = File.save(file, stdscr, textbox, stdscr_height)
+                change_made = False
+
+            case "S":
+                file = File.save_as(file, stdscr, textbox, stdscr_height)
                 change_made = False
 
             case "k":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
-                # parse_menu_selections(proj, key, time)
                 set_curses_modes(stdscr)
 
             case "h":
@@ -236,6 +217,7 @@ def main_program(stdscr: curses.window) -> None:
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
 
+
 def change_bpm(proj: Project, stdscr: curses.window) -> None:
     """Create a textbox for new bpm input"""
     stdscr.clear()
@@ -253,6 +235,7 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
             proj.bpm = int(text)
 
         Draw.draw_beginning(proj, pads[0])
+
 
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
@@ -289,7 +272,7 @@ def check_terminal_size() -> bool:
         too_small = curses.newpad(stdscr_height, stdscr_width)
         too_small.addstr(
             stdscr_height // 2,
-            (stdscr_width // 2) - 12,
+            (stdscr_width // 2) - 24,
             "Terminal size too small. Minimum: 112 x 20",
         )
         too_small.refresh(0, 0, 0, 0, stdscr_height, stdscr_width)
@@ -388,6 +371,7 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
     return proj
 
+
 def string_mode_key_inputs(x: int) -> int:
     """Alternative integer returns for string_mode"""
     if x == 104 or x == 113:
@@ -404,14 +388,16 @@ def set_curses_modes(stdscr: curses.window) -> None:
     curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_CYAN)
     curses.init_pair(2, curses.COLOR_WHITE, -1)
 
-    curses.curs_set(0) # Setting the cursor to invisible
-    curses.noecho() # User input will not be printed onto the screen    
-    curses.cbreak() # Each keystroke will be read without 'Enter' being pressed
+    curses.curs_set(0)  # Setting the cursor to invisible
+    curses.noecho()  # User input will not be printed onto the screen
+    curses.cbreak()  # Each keystroke will be read without 'Enter' being pressed
 
     stdscr.keypad(True)
 
 
-def create_menu(proj: Project, stdscr: curses.window, file: str, textbox: curses.window) -> tuple[Project, str]:
+def create_menu(
+    proj: Project, stdscr: curses.window, file: str, textbox: curses.window
+) -> tuple[Project, str]:
     """Creating and displaying time or key signature menus. Returns the user's choice"""
 
     curses.nocbreak()
@@ -429,13 +415,11 @@ def create_menu(proj: Project, stdscr: curses.window, file: str, textbox: curses
         "Eb Major",
         "Bb Major",
         "F Major",
-        "Cancel"
+        "Cancel",
     ]
     time_signature_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
 
     menu = CursesMenu("Project Settings")
-
-    quit_item = ExitItem(menu=menu)
 
     menu.items.append(MenuItem("Save Project", menu=menu))
     menu.items.append(MenuItem("Save Project As", menu=menu))
@@ -443,16 +427,16 @@ def create_menu(proj: Project, stdscr: curses.window, file: str, textbox: curses
     menu.items.append(MenuItem("Change Time Signature", menu=menu))
     menu.items.append(MenuItem("Change Key Signature", menu=menu))
     menu.items.append(MenuItem("Change bpm", menu=menu))
-
-    menu.start()
-    menu.wait_for_start()
+    menu.items.append(MenuItem("Export to PDF", menu=menu))
+    menu.items.append(MenuItem("Export to MusicXML", menu=menu))
 
     time_selection = -1
     key_selection = -1
 
+    menu.start()
+    menu.wait_for_start()
 
     while menu.is_running():
-        
         match menu.selected_option:
             case 0:
                 menu.pause()
@@ -468,30 +452,42 @@ def create_menu(proj: Project, stdscr: curses.window, file: str, textbox: curses
 
             case 3:
                 menu.pause()
-                time_selection = CursesMenu.get_selection(time_signature_list, "Select a time signature")
-
+                time_selection = CursesMenu.get_selection(
+                    time_signature_list, "Select a time signature"
+                )
 
             case 4:
                 menu.pause()
-                key_selection = CursesMenu.get_selection(key_list, "Select a key signature")
+                key_selection = CursesMenu.get_selection(
+                    key_list, "Select a key signature"
+                )
 
             case 5:
                 menu.pause()
                 change_bpm(proj, stdscr)
 
+            case 6:
+                menu.pause()
+                lilypond_string = Representation.score_to_lilypond(proj)
+                File.export_to_lilypond(file, lilypond_string)
+
+            case 7:
+                menu.pause()
 
     new_beats = (
-        None if time_selection in [-1, 3] else int(time_signature_list[time_selection][0])
+        None
+        if time_selection in [-1, 3]
+        else int(time_signature_list[time_selection][0])
     )
     if new_beats is not None:
         change_time_sig(proj, new_beats)
 
     new_key = None if key_selection in [-1, 12] else key_list[key_selection]
-
     if new_key is not None:
         change_key(proj, new_key)
 
     return proj, file
+
 
 def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
     """Format the project into the new, given time signature"""
@@ -508,6 +504,7 @@ def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
 
     return new_score
 
+
 def change_time_sig(proj: Project, time: int) -> None:
     """Update the project's time signature"""
     proj.score = change_score_time_sig(proj, time)
@@ -518,26 +515,11 @@ def change_time_sig(proj: Project, time: int) -> None:
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
+
 def change_key(proj: Project, new_key: str) -> None:
     """Update the project's key signature"""
     proj.key = new_key
     Draw.draw_beginning(proj, pads[0])
-
-def parse_menu_selections(proj: Project, key: str | None, time: int | None) -> None:
-    """Take menu selections and update proj as needed"""
-
-    if time is not None:
-        proj.score = change_score_time_sig(proj, time)
-        proj.beats = time
-
-        redo_all_pads(proj.score)
-        shift_visible(proj.score, 0)
-
-        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
-    if key is not None:
-        proj.key = key
-        Draw.draw_beginning(proj, pads[0])
 
 
 def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
@@ -601,8 +583,6 @@ def redo_bar_lengths(score: list[Bar], length: int) -> list[Bar]:
         last_bar.chords = last_bar.chords + rests_to_add
 
     return new_score
-
-
 
 
 def undo(proj: Project) -> Project:
@@ -674,6 +654,7 @@ def set_up_textbox(proj: Project) -> curses.window:
 
     return textbox
 
+
 def set_up_hints() -> curses.window:
     """Set up the pad for hints at the bottom of the TUI"""
     hints: curses.window = curses.newpad(3, 300)
@@ -725,7 +706,14 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         pad: curses.window = pads[index]
         [top, bottom] = get_pad_min_max(score, index)
 
-        pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 6), stdscr_width - 2)
+        pad.refresh(
+            top,
+            0,
+            x,
+            0,
+            min(x + (bottom - top) + 1, stdscr_height - 6),
+            stdscr_width - 2,
+        )
         x += bottom - top
 
     # If there is space for a partly visible stave
@@ -733,7 +721,14 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         pad = pads[visible[-1] + 1]
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
-        pad.refresh(top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2)
+        pad.refresh(
+            top,
+            0,
+            x,
+            0,
+            min(x + (bottom - top) + 1, stdscr_height - 7),
+            stdscr_width - 2,
+        )
 
     else:
         for i in range(x, stdscr_height - 6):
@@ -991,11 +986,11 @@ def add_tie(proj: Project) -> None:
 def toggle_note_attribute(pad: curses.window, attr: str) -> None:
     """Toggle the note attributes"""
     match attr:
-        case "sharp" | "flat" | "natural":
+        case "#" | "-" | "n":
             current_note.toggle_attribute(attr)
-        case "accent":
+        case ">":
             current_chord.toggle_accent()
-        case "staccato":
+        case "!":
             current_chord.toggle_staccato()
 
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
@@ -1140,6 +1135,7 @@ def remove_note(proj: Project, pad: curses.window) -> None:
             if proj.delete_prev_tie(current_bar, current_chord):
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
+
 def closest_note(proj: Project, note: str) -> int | None:
     """Given a note, determines the smartest pitch considering existing or previous notes"""
     current = Representation.NOTE_DICT[note]
@@ -1149,7 +1145,9 @@ def closest_note(proj: Project, note: str) -> int | None:
         high = current_chord.notes[0].pitch
     else:
         [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-        high = 13 if(prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
+        high = (
+            13 if (prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
+        )
 
     # Which direction to shift the note in
     direction = -1 if current > high else 1

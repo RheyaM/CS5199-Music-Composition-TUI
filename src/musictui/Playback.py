@@ -36,10 +36,10 @@ class Playback:
         melody = music.horizontal_stack(*[music.adsr(sonic_vector=n) for n in chords])
 
         if file == "":
-            file = "playback"
+            file = "Untitled"
         file = file.replace(".txt", "")
-        music.write_wav_mono(melody, file + ".wav")
-        Playback.play_audio(file + ".wav")
+        music.write_wav_mono(melody, "Exports/" + file + ".wav")
+        Playback.play_audio("Exports/" + file + ".wav")
 
     @staticmethod
     def play_audio(file: str) -> None:
@@ -128,13 +128,13 @@ class Playback:
             dict_pitch -= 12 * to_multiply
             standardised = note.pitch - (7 * (note.pitch // 7))
 
-            if note.attribute == "sharp":
+            if note.sharp():
                 dict_pitch += 1
 
-            elif note.attribute == "flat":
+            elif note.flat():
                 dict_pitch -= 1
 
-            elif standardised in Playback.KEYS[key] and note.attribute != "natural":
+            elif standardised in Playback.KEYS[key] and not note.natural():
                 if key[1] == "b" or key == "F Major":
                     dict_pitch -= 1
                 else:

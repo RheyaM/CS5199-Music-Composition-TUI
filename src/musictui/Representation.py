@@ -56,7 +56,15 @@ class Representation:
         """Parsing the score list to a string"""
 
         score = proj.score
-        string = "BPM:" + str(proj.bpm) + "_B:" + str(proj.beats) + "_K:" + str(proj.key) + "_"
+        string = (
+            "BPM:"
+            + str(proj.bpm)
+            + "_B:"
+            + str(proj.beats)
+            + "_K:"
+            + str(proj.key)
+            + "_"
+        )
         current_len = 0.0
 
         string += "|"
@@ -68,13 +76,7 @@ class Representation:
                 for note in chord.notes:
                     notestr += Representation.pitch_to_note(note.pitch)
 
-                    match note.attribute:
-                        case "sharp":
-                            notestr += "#"
-                        case "flat":
-                            notestr += "-"
-                        case "natural":
-                            notestr += "n"
+                    notestr += note.attribute
 
                 if len(chord.notes) > 1:
                     notestr = "<" + notestr + ">"
@@ -82,7 +84,7 @@ class Representation:
                 if chord.length != current_len:
                     length_string = str(chord.length)
 
-                    if chord.length < 1 and len(length_string) > 1:
+                    if chord.length < 1 < len(length_string):
                         notestr += length_string[1::]
                     else:
                         notestr += str(int(chord.length))
@@ -160,7 +162,9 @@ class Representation:
 
         score = []
 
-        [bpm_str, beats_str, key, notes] = Representation.extract_project_attributes(string)
+        [bpm_str, beats_str, key, notes] = Representation.extract_project_attributes(
+            string
+        )
         beats = int(beats_str)
         bpm = int(bpm_str)
         notes = notes.replace(" ", "")

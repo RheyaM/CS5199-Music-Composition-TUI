@@ -28,8 +28,8 @@ class Draw:
 
     HINTS = {
         "q": "Quit",
-        "s": "Save File",
-        "S": "Save File As",
+        "s": "Save",
+        "S": "Save As",
         "SHIFT-note": "Add Multiple Notes",
         "Opt-Up/Down": "Change Pitch",
         "SHIFT-Up/Down": "Change Octave",
@@ -40,10 +40,10 @@ class Draw:
         "#": "Sharp",
         "-": "Flat",
         "n": "Natural",
+        "t": "tie",
         "z": "Undo",
         "p": "Play Score",
         "v": "Pause Playback",
-        "m": "Export to PDF",
         "k": "Project Settings",
         "0": "Clear All",
         "h": "String Input Mode",
@@ -169,11 +169,11 @@ class Draw:
         y = chord.y
 
         match note.attribute:
-            case "sharp":
+            case "#":
                 pad.addstr(x, y - 1, "#")
-            case "flat":
+            case "-":
                 pad.addstr(x, y - 1, "♭", curses.A_BOLD)
-            case "natural":
+            case "n":
                 pad.addstr(x, y - 1, "♮", curses.A_BOLD)
 
         if chord.length == 3:
@@ -183,7 +183,11 @@ class Draw:
     def draw_tie(pad: curses.window, chord: Chord) -> None:
         """Draw a tie from the current chord to the next"""
         y = chord.y
-        x = Draw.determine_furthest_dist([note.pitch for note in chord.notes]) + Draw.MIDDLE_C + 1
+        x = (
+            Draw.determine_furthest_dist([note.pitch for note in chord.notes])
+            + Draw.MIDDLE_C
+            + 1
+        )
 
         linex = x + 1 if x > 10 else x - 1
         chars = ["\\", "_", "/"] if x > 10 else ["/", "▔", "\\"]
@@ -245,7 +249,9 @@ class Draw:
             Draw.draw_rest(pad, chord)
 
         if chord.tie:
-            furthest_dist = Draw.determine_furthest_dist([note.pitch for note in chord.notes])
+            furthest_dist = Draw.determine_furthest_dist(
+                [note.pitch for note in chord.notes]
+            )
             if furthest_dist > 0:
                 pad.addstr(chord.notes[-1].pitch + 1, chord.y + 1, "\\_")
             else:
