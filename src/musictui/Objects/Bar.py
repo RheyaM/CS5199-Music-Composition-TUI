@@ -11,7 +11,7 @@ class Bar:
         self.endy = y + 2 + (6 * beats)
 
         # list of Chord objects in the bar
-        self.chords = []
+        self.chords: list[Chord] = []
         current_y = y + 4
         for _ in range(beats):
             self.chords.append(Chord(-1, 1, current_y))

@@ -89,7 +89,8 @@ class Chord:
         new_chord.notes = []
 
         for note in self.notes:
-            new_chord.add_note(note.pitch)
+            new_note = new_chord.add_note(note.pitch)
+            new_note.attribute = note.attribute
 
         new_chord.staccato = self.staccato
         new_chord.accent = self.accent

@@ -1,9 +1,8 @@
 import curses
 import sys
-import math
 from curses import wrapper
 from cursesmenu import CursesMenu
-from cursesmenu.items import ExitItem, SubmenuItem, MenuItem
+from cursesmenu.items import MenuItem
 from .Objects.Bar import Bar
 from .Representation import Representation
 from .Objects.Chord import Chord
@@ -44,7 +43,7 @@ STAVE_HEIGHT: int = 26
 stdscr_width: int
 stdscr_height: int
 
-selected: list[Chord] = []
+selected: list[tuple[int, Chord]] = []  # Will include current_chord
 
 
 def main_program(stdscr: curses.window) -> None:
@@ -60,6 +59,7 @@ def main_program(stdscr: curses.window) -> None:
 
     proj = Project()
     file: str = ""
+    clipboard = []
 
     set_currents(proj, 0, 0, 0)
     set_up_tui(proj, stdscr)
@@ -103,10 +103,10 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "KEY_SRIGHT":
-                shift(proj, stave_pad, "Right")
+                shift(proj, pads, "right")
 
             case "KEY_SLEFT":
-                shift(proj, stave_pad, "Left")
+                shift(proj, pads, "left")
 
             case "kDN5" | ",":
                 transpose(proj, "down", 1)
@@ -138,6 +138,7 @@ def main_program(stdscr: curses.window) -> None:
                 Playback.create_audio(proj, current_bar, file)
                 change_made = False
 
+            # TODO: make P start and also stop the audio. V must be for pasting !!!!
             case "v":
                 Playback.stop_audio()
                 change_made = False
@@ -163,6 +164,13 @@ def main_program(stdscr: curses.window) -> None:
                 [proj, file] = load(file, proj, stdscr)
                 set_curses_modes(stdscr)
 
+            case "j":
+                clipboard = copy()
+                open("log.txt", "a").write(f"\nclipboard: {clipboard}")
+
+            case "u":
+                paste(proj, clipboard)
+
             case "h":
                 navigate_away_from(stave_pad)
                 refresh_visible_pads(proj.score, stdscr)
@@ -170,9 +178,6 @@ def main_program(stdscr: curses.window) -> None:
 
             case "0":
                 clear_all(proj)
-
-            case "j":
-                Representation.score_to_xml(proj, file)
 
             case "o":
                 Draw.pop_up(stdscr)
@@ -652,12 +657,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         [top, bottom] = get_pad_min_max(score, index)
 
         pad.refresh(
-            top,
-            0,
-            x,
-            0,
-            min(x + (bottom - top) + 1, stdscr_height - 6),
-            stdscr_width - 2,
+            top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 6), stdscr_width - 2,
         )
         x += bottom - top
 
@@ -667,12 +667,7 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
         pad.refresh(
-            top,
-            0,
-            x,
-            0,
-            min(x + (bottom - top) + 1, stdscr_height - 7),
-            stdscr_width - 2,
+            top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2,
         )
 
     else:
@@ -708,39 +703,86 @@ def get_pad_min_max(score: list[Bar], pad_index: int) -> list[int]:
     return [top, bottom + 1]
 
 
-def shift(proj: Project, pad: curses.window, direction: str) -> None:
-    """Swapping two chords in the direction given"""
+def paste(proj: Project, clipboard: list[Chord]) -> None:
+    """Paste the contents of the clipboard onto the current_chord"""
+    if not clipboard:
+        return
 
-    _bar: Bar = proj.get_bar(current_bar)
+    clipboard = [chord.duplicate_chord() for chord in clipboard]
 
-    index: int = _bar.chords.index(current_chord)
+    total_length = proj.length_of_chords(clipboard)
 
-    if direction == "Right":
-        [new_bar, to_switch] = proj.move_right(current_bar, current_chord)
+    # All pasted chords are inserted into the current bar
+    idx = proj.score[current_bar].chords.index(current_chord)
+    proj.score[current_bar].chords[idx:idx] = clipboard
+
+    chord_list = proj.chords()
+    to_delete_chord = proj.score[current_bar].chords[idx + len(clipboard)]
+
+    # Remove chords from chord_list until the space requirements are satisfied
+    sort_idx = chord_list.index(to_delete_chord)
+    while total_length > 0 and sort_idx < len(chord_list):
+        chord = chord_list[sort_idx]
+
+        if chord.length > total_length:
+            duplicate = chord.duplicate_chord()
+            duplicate.length = chord.length - total_length
+            chord_list[sort_idx:sort_idx] = duplicate.split_chord()
+
+        total_length -= chord.length
+        chord_list.remove(chord)
+
+    proj.score = [proj.score[0]]
+    proj.score[0].chords = chord_list
+    proj.redo_bar_lengths(proj.beats)
+    set_currents(proj, current_bar, idx, 0)
+
+    proj.redo_all_ys()
+    redo_all_pads(proj.score)
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+def copy() -> list[Chord]:
+    """Generating a list of chords to sit in the clipboard"""
+    if not selected:
+        return [current_chord]
+
+    return [sel[1] for sel in selected]
+
+
+def shift(proj: Project, pads: list[curses.window], direction: str) -> None:
+    """Select multiple chords"""
+
+    # Determine if the direction given is the same as the current direction
+    chord_list = [sel[1] for sel in selected]
+    if not chord_list:
+        current_dir = ""
+    elif chord_list.index(current_chord) == 0:
+        current_dir = "right"
     else:
-        [new_bar, to_switch] = proj.move_left(current_bar, current_chord)
+        current_dir = "left"
 
-    # If there is a next/previous chord (regardless of bar)
-    if to_switch and new_bar:
-        # They must be the same length
-        if to_switch.length != current_chord.length:
-            return
+    # If selected was empty or it's moving in the same direction
+    if current_dir in (direction, ""):
+        if not selected:
+            selected.append((current_bar, current_chord))
+        if direction == "right":
+            selected.append(proj.move_right(selected[-1][0], selected[-1][1]))
+        else:
+            selected.insert(0, proj.move_left(selected[0][0], selected[0][-1]))
 
-        new_index: int = proj.get_bar(new_bar).chords.index(to_switch)
+        return
 
-        proj.get_bar(current_bar).chords[index] = to_switch
-        proj.get_bar(new_bar).chords[new_index] = current_chord
+    # Moving in the opposite direction
+    if direction == "right":
+        selected.pop(0)
+    else:
+        selected.pop(-1)
 
-        # Updating the y coordinates of the relevant chords
-        temp = current_chord.y
-        current_chord.y = to_switch.y
-        to_switch.y = temp
+    # If only the current chord remains, clear selected
+    if len(selected) == 1:
+        selected.clear()
 
-        set_currents(proj, new_bar)
-
-        Draw.draw_chord(pad, to_switch, STAVE_HEIGHT)
-        Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
-
+    # TODO: Drawing/highlighting
 
 def redo_all_pads(score: list[Bar]) -> None:
     """Redo all y values of every bar, beat and chord to get true y values."""
@@ -953,6 +995,7 @@ def navigate_to_note(pad: curses.window) -> None:
 def horizontal_navigation(proj: Project, direction: str) -> None:
     """Navigate horizontally: between chords"""
 
+    selected.clear()
     score = proj.score
     navigate_away_from(get_current_pad(proj))
 
@@ -991,6 +1034,7 @@ def horizontal_navigation(proj: Project, direction: str) -> None:
 def vertical_navigation(pad: curses.window, direction: str) -> None:
     """Cursor navigation vertically (within a chord)"""
     global current_note
+    selected.clear()
 
     if direction == "KEY_UP":
         add = -1

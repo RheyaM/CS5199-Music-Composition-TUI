@@ -125,8 +125,8 @@ class Project:
         return None
 
     def redo_bar_lengths(self, length: int) -> list[Bar]:
-        """Given a score, return a copy of new score with bars of the given length
-        and appropriately added rests"""
+        """Given a length, set a new score with bars of the given length and appropriately 
+        added rests"""
 
         new_score = Project.resort_chord_list(self.chords(), length)
 
@@ -179,3 +179,14 @@ class Project:
             chord_list.pop(0)
 
         return new_score
+
+    @staticmethod
+    def length_of_chords(chord_list: list[Chord]) -> float:
+        """Calculate the total length of the given list of chords"""
+        return sum([chord.length for chord in chord_list])
+
+
+    def redo_all_ys(self) -> None:
+        """Redo y values of all Bars in the Project"""
+        for _bar in self.score:
+            _bar.redo_y()
