@@ -59,18 +59,18 @@ class Representation:
         string = (
             "BPM:"
             + str(proj.bpm)
-            + "_B:"
+            + " B:"
             + str(proj.beats)
-            + "_K:"
+            + " K:"
             + str(proj.key)
-            + "_"
+            + " "
         )
         current_len = 0.0
 
         string += "|"
 
-        for bar in score:
-            for chord in bar.chords:
+        for _bar in score:
+            for chord in _bar.chords:
                 notestr = ""
 
                 for note in chord.notes:
@@ -133,23 +133,23 @@ class Representation:
     def extract_project_attributes(string: str) -> list[str]:
         """Extract bpm, key and time signature from the string"""
 
-        bpm_match = re.search("BPM:(\d+)_", string)
+        bpm_match = re.search("BPM:(\d+)\s", string)
         if bpm_match is None:
-            raise InvalidStringFormat
+            raise InvalidStringFormat(string="BPM:<bpm>")
 
         bpm = bpm_match.group(1)
         notes = string[bpm_match.end(1) + 1 : :]
 
-        beats_match = re.search("B:(\d)_", string)
+        beats_match = re.search("B:(\d)\s", string)
         if beats_match is None:
-            raise InvalidStringFormat
+            raise InvalidStringFormat(string="B:<beats>")
 
         beats = beats_match.group(1)
         notes = string[beats_match.end(1) + 1 : :]
 
-        key_match = re.search("K:(.+)_", notes)
+        key_match = re.search("K:(.+)\s", notes)
         if key_match is None:
-            raise InvalidStringFormat
+            raise InvalidStringFormat(string="K:<key>")
 
         key = key_match.group(1)
         notes = notes[key_match.end(1) + 1 : :]
@@ -312,18 +312,10 @@ class Representation:
         if len(substring) == 0:
             return ["", substring]
 
-        match substring[0]:
-            case "#":
-                return ["sharp", substring[1::]]
-
-            case "-":
-                return ["flat", substring[1::]]
-
-            case "n":
-                return ["natural", substring[1::]]
-
-            case _:
-                return ["", substring]
+        if substring[0] in ["#", "-", "n"]:
+            return [substring[0], substring[1::]]
+        return ["", substring]
+                
 
     @staticmethod
     def extract_chord(substring: str) -> tuple[Chord | None, str]:
@@ -385,49 +377,50 @@ class Representation:
 
         current_length = ""
 
-        for bar in score:
-            for chord in bar.chords:
-                chordstr = ""
-                for note in chord.notes:
-                    notestr = Representation.pitch_to_note(note.pitch)
+        chord_list = proj.chords()
 
-                    if note.sharp() or notestr[0] in to_make_sharp:
-                        notestr = notestr[0] + "is" + notestr[1::]
-                    elif note.flat() or notestr[0] in to_make_flat:
-                        notestr = notestr[0] + "es" + notestr[1::]
+        for chord in chord_list:
+            chordstr = ""
+            for note in chord.notes:
+                notestr = Representation.pitch_to_note(note.pitch)
 
-                    chordstr += " " + notestr
+                if note.sharp() or notestr[0] in to_make_sharp:
+                    notestr = notestr[0] + "is" + notestr[1::]
+                elif note.flat() or notestr[0] in to_make_flat:
+                    notestr = notestr[0] + "es" + notestr[1::]
 
-                if len(chord.notes) > 1:
-                    chordstr = "<" + chordstr + ">"
+                chordstr += " " + notestr
 
-                lilypond_length = current_length
+            if len(chord.notes) > 1:
+                chordstr = "<" + chordstr + ">"
 
-                # Convert to lilypond length convention
-                # If the chord is shorter than a crochet
-                if chord.length < 1:
-                    lilypond_length = str(int((1 / chord.length) * 4))
-                else:
-                    converted_length = {1: "4", 4: "1", 3: "2.", 2: "2"}.get(
-                        int(chord.length)
-                    )
-                    if converted_length:
-                        lilypond_length = converted_length
+            lilypond_length = current_length
 
-                if lilypond_length != current_length:
-                    chordstr += lilypond_length
-                    current_length = lilypond_length
+            # Convert to lilypond length convention
+            # If the chord is shorter than a crochet
+            if chord.length < 1:
+                lilypond_length = str(int((1 / chord.length) * 4))
+            else:
+                converted_length = {1: "4", 4: "1", 3: "2.", 2: "2"}.get(
+                    int(chord.length)
+                )
+                if converted_length:
+                    lilypond_length = converted_length
 
-                if chord.tie:
-                    chordstr += "~"
+            if lilypond_length != current_length:
+                chordstr += lilypond_length
+                current_length = lilypond_length
 
-                if chord.accent:
-                    chordstr += "->"
+            if chord.tie:
+                chordstr += "~"
 
-                if chord.staccato:
-                    chordstr += "\\staccato"
+            if chord.accent:
+                chordstr += "->"
 
-                string += chordstr + " "
+            if chord.staccato:
+                chordstr += "\\staccato"
+
+            string += chordstr + " "
 
         return string + "}}"
 
@@ -437,15 +430,14 @@ class Representation:
         s = Score(title="MusicTUI Project")
         p = s.add_child(Part("hw2", name="HW2"))
 
-        score = proj.score
-        for bar in score:
-            for chord in bar.chords:
-                note_pitches = Playback.chord_to_pitches(chord, proj.key)
-                if note_pitches is None:
-                    p.add_chord(Musicscore_Chord(0, chord.length))
-                else:
-                    standardised_list = [pitch + 69 for pitch in note_pitches]
-                    p.add_chord(Musicscore_Chord(standardised_list, chord.length))
+        chord_list = proj.chords()
+        for chord in chord_list:
+            note_pitches = Playback.chord_to_pitches(chord, proj.key)
+            if note_pitches is None:
+                p.add_chord(Musicscore_Chord(0, chord.length))
+            else:
+                standardised_list = [pitch + 69 for pitch in note_pitches]
+                p.add_chord(Musicscore_Chord(standardised_list, chord.length))
 
         if not os.path.isdir("./Exports"):
             os.makedirs("./Exports")

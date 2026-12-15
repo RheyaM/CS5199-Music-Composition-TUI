@@ -15,7 +15,7 @@ class File:
     @staticmethod
     def load(
         file: str, stdscr: curses.window, stdscr_height: int
-    ) -> tuple[Project, str]:
+    ) -> tuple[Project | None, str]:
         """Loading a new score"""
 
         stdscr.addstr(stdscr_height - 7, 1, "Input your file name")

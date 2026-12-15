@@ -74,3 +74,11 @@ class Project:
             prev_chord.tie = False
             return True
         return False
+
+    def chords(self) -> list[Chord]:
+        """Returns a list of all chords in the score without bars"""
+        chord_list = []
+        for _bar in self.score:
+            chord_list.extend(_bar.chords)
+
+        return chord_list

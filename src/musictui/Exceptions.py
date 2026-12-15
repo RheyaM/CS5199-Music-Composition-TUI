@@ -28,8 +28,9 @@ class NoLengthGivenException(Exception):
 class InvalidStringFormat(Exception):
     """Raised when the string does not match the expected format"""
 
-    def __init__(self, *args) -> None:
+    def __init__(self, *args, string=None) -> None:
         super().__init__(*args)
+        self.string = string
 
 
 # Future Exceptions to go here

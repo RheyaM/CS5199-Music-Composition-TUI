@@ -1,0 +1,102 @@
+###
+1_2_MUSIC TUI
+2_2_~*w3
+1_w25_PRESS ANY KEY TO CLOSE
+3_2_Write notes to the stave by pressing the corresponding letter
+6_5_c
+5_11_d
+7_16_e
+5_24_f
+6_33_g
+7_40_a
+5_48_b
+9_2_Create chords by holding SHIFT and pressing the notes
+3_w23_Navigate through the
+4_w21_stave with the
+5_w19_arrow keys
+6_w14_▲
+7_w16_◀ ▼ ▶
+11_2_Opt-Up to transpose up_ Opt-Down to transpose down
+13_2_SHIFT-Up/Down to transpose by entire octaves at a time
+14_w19_| > | Next Page
+8-13_70_│
+11-13_69_⚪
+6-11_83_│
+9-11_82_⚪
+###
+1_2_Change the length of a chord using the [ ] keys
+3-8_7_│
+3-8_30_│
+4-7_35_│
+7_6_⚪
+7_29_⚪
+3_31_⎞
+4_34_⚈
+5_9_-*18
+5_27_>
+4_18_[
+9_2_Increasing the length of a note will override the notes that come after it
+11_2_Use 't' to tie or untie notes. The length of a tied note cannot be changed, you must
+12_2_untie it or delete the note it is tied to
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+-13-19-2-w22
+2_2_# : sharp
+4_2_- : flat
+6_2_n : natural
+8_2_> : accent
+10_2_! : staccato
+###
+1_2_PROJECT SETTINGS
+2_2_~*w3
+3_2_The time signature, key signature, and bpm of the score can be changed in Project Settings (k)
+5_2_In this menu you can save or load a project, export it as a PDF, or export a musicXML file
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+-3-20-7-3
+1_1_Save Project
+-3-20-9-3
+1_1_Save Project As
+-3-20-11-3
+1_1_Load Project
+-3-24-7-25
+1_1_Change Time Signature
+-3-24-9-25
+1_1_Change Key Signature
+-3-24-11-25
+1_1_Change bpm
+-3-24-7-51
+1_1_Export to PDF
+-3-24-9-51
+1_1_Export to MusicXML
+###
+1_2_You can play your score using 'p', and pause it with 'v'
+3_2_The playback will start from the current bar (Where your cursor currently sits)
+5_2_The .wav file created can be found in Exports/, as would an exported PDF. The .txt file where your project
+6_2_is saved can be found in Masterpieces/
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+-6-24-8-4
+1_1_p : Play Score
+2_1_v : Pause Playback
+3_1_z : Undo
+4_1_0 : Clear All 
+###
+1_2_WRITING MODE
+2_2_~*w3
+3_2_Use 'h' to enter writing mode. Notes can be written to the stave in this format:
+5_10_(note letter) + (, or ' to indicate octave) + (#/-/n) + (length) + (staccato/accent)
+7_2_For example, c'#1 would be a C#
+7_35_#⚪
+8-11_36_│
+6_50_g-.5!
+10_57_♭⚪
+11_58_•
+7-10_59_│
+7_60_⎞
+6_73_f2
+10_78_❨❩
+7-10_79_│
+12_2_If no length is given, the length of the previous note is used
+14_w15_| > | Exit
+14_1_| < | Previous Page

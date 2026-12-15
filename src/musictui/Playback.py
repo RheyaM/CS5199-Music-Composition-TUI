@@ -29,17 +29,31 @@ class Playback:
     }
 
     @staticmethod
-    def create_audio(proj: Project, score: list[Bar], file: str, key: str) -> None:
+    def create_audio(proj: Project, current_bar: int, file: str) -> None:
         """Generate a .wav file from the given score and key"""
-        chords = Playback.score_to_playback(proj.bpm, score, key)
+        all_chords = Playback.score_to_playback(proj.bpm, proj.score, proj.key)
 
-        melody = music.horizontal_stack(*[music.adsr(sonic_vector=n) for n in chords])
+        melody = music.horizontal_stack(
+            *[music.adsr(sonic_vector=n) for n in all_chords]
+        )
 
-        if file == "":
-            file = "Untitled"
-        file = file.replace(".txt", "")
-        music.write_wav_mono(melody, "Exports/" + file + ".wav")
-        Playback.play_audio("Exports/" + file + ".wav")
+        to_write = "Untitled" if file == "" else file.replace(".txt", "")
+        music.write_wav_mono(melody, "Exports/" + to_write + ".wav")
+
+        if current_bar != 0:
+            sub_chords = Playback.score_to_playback(
+                proj.bpm, proj.score[current_bar::], proj.key
+            )
+            melody = music.horizontal_stack(
+                *[music.adsr(sonic_vector=n) for n in sub_chords]
+            )
+
+            music.write_wav_mono(
+                melody, "Exports/" + to_write + f"_Bar{current_bar + 1}.wav"
+            )
+            to_write = to_write + f"_Bar{current_bar + 1}"
+
+        Playback.play_audio("Exports/" + to_write + ".wav")
 
     @staticmethod
     def play_audio(file: str) -> None:

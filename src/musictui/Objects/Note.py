@@ -6,7 +6,7 @@ class Note:
     def toggle_attribute(self, newattr: str) -> None:
         """Ammend the note's attribute"""
         if self.attribute == newattr:
-            self.attribute = None
+            self.attribute = ""
         elif newattr != "":
             self.attribute = newattr
 

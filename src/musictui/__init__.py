@@ -53,7 +53,7 @@ def main_program(stdscr: curses.window) -> None:
     stdscr_height, stdscr_width = stdscr.getmaxyx()
 
     # Exit if the screen size is too small
-    if stdscr_height < 20 or stdscr_width < 113:
+    if stdscr_height < 20 or stdscr_width < 112:
         sys.exit("Terminal size is too small. Minimum: 112 x 20")
 
     proj = Project()
@@ -62,11 +62,15 @@ def main_program(stdscr: curses.window) -> None:
     set_currents(proj, 0, 0, 0)
     set_up_tui(proj, stdscr)
 
+
     textbox: curses.window = set_up_textbox(proj)
     hints: curses.window = set_up_hints()
     stave_pad: curses.window = get_current_pad(proj)
     visible.append(0)
     navigate_to_note(get_current_pad(proj))
+
+    set_curses_modes(stdscr)
+    # Draw.pop_up(stdscr)
 
     textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
     hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
@@ -109,10 +113,10 @@ def main_program(stdscr: curses.window) -> None:
             case "kUP5" | ".":
                 transpose(proj, "up", 1)
 
-            case "KEY_SR":
+            case "KEY_SR" | "+":
                 transpose(proj, "up", 7)
 
-            case "KEY_SF":
+            case "KEY_SF" | "=":
                 transpose(proj, "down", 7)
 
             case "#" | "-" | "n" | "!" | ">":
@@ -130,7 +134,7 @@ def main_program(stdscr: curses.window) -> None:
                 Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
 
             case "p":
-                play_audio(proj, file)
+                Playback.create_audio(proj, current_bar, file)
                 change_made = False
 
             case "v":
@@ -164,6 +168,9 @@ def main_program(stdscr: curses.window) -> None:
 
             case "j":
                 Representation.score_to_xml(proj, file)
+
+            case "o":
+                Draw.pop_up(stdscr)
 
             case "KEY_RESIZE":
                 stdscr_height, stdscr_width = stdscr.getmaxyx()
@@ -209,7 +216,7 @@ def main_program(stdscr: curses.window) -> None:
             change_to_score(current_chords, Representation.score_to_string(proj))
 
         textbox.clear()
-        textbox.addstr(1, 0, Representation.score_to_string(proj))
+        textbox.addstr(1, 0, Representation.score_to_string(proj)[0:(stdscr_width - 2) * 2])
         textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
 
         hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
@@ -255,7 +262,7 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
 
     except InvalidStringFormat as e:
         with open("log.txt", "a", encoding="utf8") as myfile:
-            myfile.write("\n" + str("HEYYYYYY"))
+            myfile.write(f"\nInvalid String Format: {file}")
 
     set_currents(proj, 0, 0, 0)
     redo_all_pads(proj.score)
@@ -312,7 +319,7 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
     exception_win = None
     writing_box = curses.newwin(2, stdscr_width - 3, stdscr_height - 5, 0)
-    writing_box.addstr(Representation.score_to_string(proj))
+    writing_box.addstr(Representation.score_to_string(proj)[0:(stdscr_width - 4) * 2])
 
     curses.curs_set(1)
 
@@ -339,7 +346,7 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
         try:
             proj = Representation.string_to_proj(text)
 
-            proj.score = redo_bar_lengths(proj.score, proj.beats)
+            proj.score = redo_bar_lengths(proj, proj.beats)
 
             valid = True
         except InvalidCharException as err:
@@ -349,6 +356,10 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
         except NoLengthGivenException:
             exception_win = Draw.draw_exception(
                 stdscr, stdscr_height - 8, "No length given"
+            )
+        except InvalidStringFormat as err:
+            exception_win = Draw.draw_exception(
+                stdscr, stdscr_height - 8, "Missing string\nformat: " + str(err.string)
             )
 
     for _bar in proj.score:
@@ -492,8 +503,7 @@ def create_menu(
 def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
     """Format the project into the new, given time signature"""
 
-    score = proj.score
-    new_score = redo_bar_lengths(score, time)
+    new_score = redo_bar_lengths(proj, time)
 
     for _bar in new_score:
         _bar.redo_y()
@@ -563,17 +573,11 @@ def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
     return new_score
 
 
-def redo_bar_lengths(score: list[Bar], length: int) -> list[Bar]:
+def redo_bar_lengths(proj: Project, length: int) -> list[Bar]:
     """Given a score, return a copy of new score with bars of the given length
     and appropriately added rests"""
 
-    # All chords appended to one list and resorted into bars
-    chord_list = []
-    for _bar in score:
-        for chord in _bar.chords:
-            chord_list.append(chord)
-
-    new_score = resort_chord_list(chord_list, length)
+    new_score = resort_chord_list(proj.chords(), length)
 
     # If the last bar needs to be lengthened with rests
     last_bar = new_score[-1]
@@ -617,19 +621,6 @@ def change_to_score(current_chords: list[Chord], new_string: str) -> None:
 
     # Keeping the last 20 edits
     del prev_stack[0:-21]
-
-
-def play_audio(proj: Project, file: str) -> curses.window:
-    """Extract the sublist of score to play, then pass to Playback class"""
-
-    play_pad: curses.window = curses.newpad(4, 20)
-    play_pad.addstr(1, 1, "Playing... 'v' to Pause")
-
-    subscore: list[Bar] = proj.score[current_bar::]
-    Playback.create_audio(proj, subscore, file, proj.key)
-
-    return play_pad
-
 
 def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     """Set up curses, stdscr, and the stave pads"""

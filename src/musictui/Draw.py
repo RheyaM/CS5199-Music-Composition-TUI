@@ -1,5 +1,6 @@
 import curses
 import math
+from curses import panel
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Objects.Note import Note
@@ -26,8 +27,11 @@ class Draw:
         "F Major": [10],
     }
 
+    # TODO: get rid of save and save as?
     HINTS = {
         "q": "Quit",
+        "o": "TUI Guide",
+        "k": "Project Settings",
         "s": "Save",
         "S": "Save As",
         "SHIFT-note": "Add Multiple Notes",
@@ -44,7 +48,6 @@ class Draw:
         "z": "Undo",
         "p": "Play Score",
         "v": "Pause Playback",
-        "k": "Project Settings",
         "0": "Clear All",
         "h": "String Input Mode",
         "CMMD-Left/Right": "Move to Beginning/End",
@@ -206,7 +209,7 @@ class Draw:
     @staticmethod
     def empty_stave_region(pad: curses.window, y: int) -> None:
         """Empty the stave at the given y"""
-        for x in range(0, 26):
+        for x in range(0, pad.getmaxyx()[0]):
             pad.addstr(x, y - 1, "    ")
         for x in range(Draw.MIDDLE_C - 3, Draw.MIDDLE_C + 6, 2):
             pad.addstr(x, y - 1, "────")
@@ -281,8 +284,8 @@ class Draw:
         if chord.length != 4:
             for i in range(note_range + 5):
                 x = start + i + 1
-                if x not in note_coords and x >= 0 and x <= stave_height:
-                    pad.addstr(x, side, "\u2502")
+                if x not in note_coords and 0 <= x <= stave_height:
+                    pad.addstr(x, side, "│")
 
         if chord.length < 1:
             subdivision = 1 / chord.length
@@ -421,3 +424,100 @@ class Draw:
     def remove_exception(exception_win: curses.window) -> None:
         """Remove the exception rectangle"""
         exception_win.erase()
+
+    @staticmethod
+    def check_for_width(string: str, width: int) -> int:
+        """If a coordinate takes width into account, return the calculated integer"""
+        if string[0] == "w":
+            return width - int(string[1::])
+        return int(string)
+
+    @staticmethod
+    def pop_up(stdscr: curses.window) -> None:
+        """Draw the pop-up guide onto the screen"""
+
+        wins, panels = Draw.construct_pop_up(stdscr)
+
+        current_page = 0
+        wins[current_page].box()
+        panels[current_page].top()
+
+        curses.panel.update_panels()
+        curses.doupdate()
+
+        ch = stdscr.getch()
+
+        while ch in [10, 46, 62, 261, 260, 60, 32]:
+
+            if ch in [10, 46, 62, 32, 261] and current_page < len(panels) - 1:
+                current_page += 1
+            elif ch in [260, 60]:
+                if current_page > 0:
+                    current_page -= 1
+            else:
+                break
+
+            wins[current_page].box()
+            panels[current_page].top()
+
+            curses.panel.update_panels()
+            curses.doupdate()
+
+            ch = stdscr.getch()
+
+        for pan in panels:
+            pan.hide()
+        curses.panel.update_panels()
+        curses.doupdate()
+
+    @staticmethod
+    def construct_pop_up(stdscr: curses.window) -> tuple[list[curses.window], list[curses.panel.panel]]:
+        """Read in pop_up.txt and construct wins and panels lists"""
+        width = stdscr.getmaxyx()[1]
+        wins = []
+        panels = []
+
+        index = -1
+        with open("pop_up.txt", "r", encoding="utf-8") as myfile:
+            for line in myfile:
+                line = line.replace("\n", "")
+                if line == "###":
+                    index += 1
+                    wins.append(curses.newwin(16, width - 2, 1, 1))
+                    win = wins[index]
+                    panels.append(curses.panel.new_panel(win))
+                    continue
+
+                if line[0] == "-":
+                    dimensions = line.split("-")[1:]
+                    dimensions[3] = Draw.check_for_width(dimensions[3], width)
+
+                    if win.getparyx()[0] != -1:
+                        win = wins[-1]
+                    win = win.subwin(int(dimensions[0]), int(dimensions[1]), int(dimensions[2]), int(dimensions[3]))
+                    win.box()
+                    continue
+
+                split = line.split("_")
+
+                scope = None
+                y = split[0]
+                if "-" in y:
+                    scope = y.split("-")
+
+                x = Draw.check_for_width(split[1], width)
+
+                string = split[2]
+                if "*" in string:
+                    components = string.split("*")
+                    components[1] = Draw.check_for_width(components[1], width)
+
+                    string = components[0] * int(components[1])
+
+                if scope is not None:
+                    for i in range(int(scope[0]), int(scope[1])):
+                        win.addstr(i, int(x), string)
+                    continue
+                win.addstr(int(split[0]), int(x), string)
+
+        return wins, panels
