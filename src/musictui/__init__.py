@@ -9,7 +9,7 @@ from .Representation import Representation
 from .Objects.Chord import Chord
 from .Objects.Note import Note
 from .Draw import Draw
-from .Project import Project
+from .Objects.Project import Project
 from .Playback import Playback
 from .File import File
 from .Exceptions import (
@@ -43,6 +43,8 @@ STAVE_HEIGHT: int = 26
 
 stdscr_width: int
 stdscr_height: int
+
+selected: list[Chord] = []
 
 
 def main_program(stdscr: curses.window) -> None:
@@ -352,8 +354,7 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
         try:
             proj = Representation.string_to_proj(text)
-
-            proj.score = redo_bar_lengths(proj, proj.beats)
+            proj.redo_bar_lengths(proj.beats)
 
             valid = True
         except InvalidCharException as err:
@@ -491,6 +492,7 @@ def create_menu(
 
             case 7:
                 menu.pause()
+                Representation.score_to_xml(proj, file)
 
     new_beats = (
         None
@@ -510,7 +512,8 @@ def create_menu(
 def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
     """Format the project into the new, given time signature"""
 
-    new_score = redo_bar_lengths(proj, time)
+    proj.redo_bar_lengths(time)
+    new_score = proj.score
 
     for _bar in new_score:
         _bar.redo_y()
@@ -537,63 +540,6 @@ def change_key(proj: Project, new_key: str) -> None:
     """Update the project's key signature"""
     proj.key = new_key
     Draw.draw_beginning(proj, pads[0])
-
-
-def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
-    """Given a list of chords and beats per bar, resort the existing chords into bars.
-    Return the new score"""
-    new_score: list[Bar] = []
-    bar_index = 0
-
-    while len(chord_list) > 0:
-        chord = chord_list[0]
-
-        # Create a new bar if needed
-        if bar_index == len(new_score):
-            new_score.append(Bar(0, new_beats))
-            new_score[-1].empty_bar()
-
-        _bar = new_score[bar_index]
-        _bar.chords.append(chord)
-
-        # If the bar length exceeds new_beats
-        if _bar.total_length() > new_beats:
-            remainder = _bar.total_length() - new_beats
-            new_chord = chord.duplicate_chord()
-            new_chord.length = remainder
-            chords_to_add = split_chord(new_chord)
-
-            for c in chords_to_add[:-2]:
-                c.tie = True
-
-            # TODO: is it possible for chord.length to be invalid? i.e. 1.5 length
-            chord.length -= remainder
-            chord.tie = True
-            chord_list = chord_list[:1] + chords_to_add + chord_list[1:]
-
-        # A bar that exceeded length will have the correct length by this point
-        if _bar.total_length() == new_beats:
-            bar_index += 1
-
-        chord_list.pop(0)
-
-    return new_score
-
-
-def redo_bar_lengths(proj: Project, length: int) -> list[Bar]:
-    """Given a score, return a copy of new score with bars of the given length
-    and appropriately added rests"""
-
-    new_score = resort_chord_list(proj.chords(), length)
-
-    # If the last bar needs to be lengthened with rests
-    last_bar = new_score[-1]
-    if last_bar.total_length() < length:
-        new_chord = Chord(-1, length - last_bar.total_length(), 0)
-        rests_to_add = split_chord(new_chord)
-        last_bar.chords = last_bar.chords + rests_to_add
-
-    return new_score
 
 
 def undo(proj: Project) -> Project:
@@ -933,37 +879,11 @@ def override_chords(proj: Project, bar_index: int, chord: Chord, space: float) -
                 remainder_chord = next_chord.duplicate_chord()
                 remainder_chord.length = abs(space)
 
-                chords_to_add = split_chord(remainder_chord)
+                chords_to_add = remainder_chord.split_chord()
                 for c in chords_to_add:
                     score[next_bar].chords.insert(index + 1, c)
 
                 score[next_bar].redo_y()
-
-
-def split_chord(chord: Chord) -> list[Chord]:
-    """Split a chord into valid note lengths"""
-    chords = []
-    length = chord.length
-
-    if length in (1, 2, 3, 4):
-        return [chord]
-
-    while length > 0:
-        new_chord = chord.duplicate_chord()
-        new_length = float(math.floor(length))
-        if new_length == 0.0:
-            power = math.log(length, 2)
-            if power.is_integer():
-                new_length = length
-            else:
-                new_length = 2.0 ** math.floor(power)
-
-        new_chord.length = new_length
-        length -= new_length
-
-        chords.append(new_chord)
-
-    return chords
 
 
 def get_current_pad(proj: Project) -> curses.window:
@@ -1135,45 +1055,6 @@ def remove_note(proj: Project, pad: curses.window) -> None:
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
-def closest_note(proj: Project, note: str) -> int | None:
-    """Given a note, determines the smartest pitch considering existing or previous notes"""
-    current = Representation.NOTE_DICT[note]
-
-    # Determine the comparison note
-    if not current_chord.rest:
-        high = current_chord.notes[0].pitch
-    else:
-        [prev_bar, prev_chord] = proj.move_left(current_bar, current_chord)
-        high = (
-            13 if (prev_bar is None or prev_chord.rest) else prev_chord.notes[0].pitch
-        )
-
-    # Which direction to shift the note in
-    direction = -1 if current > high else 1
-
-    while abs(current - high) > 3:
-        current += 7 * direction
-
-    note_pitches = [note.pitch for note in current_chord.notes]
-
-    # If the ideal pitch is not already on the stave
-    if current not in note_pitches and 2 <= current <= STAVE_HEIGHT - 2:
-        return current
-
-    # Otherwise, determine the next best pitch
-    upper, lower = current, current
-    while upper >= 2 or lower <= STAVE_HEIGHT - 2:
-        upper += -7
-        lower += 7
-
-        if upper >= 2 and upper not in note_pitches:
-            return upper
-
-        if lower <= STAVE_HEIGHT - 2 and lower not in note_pitches:
-            return lower
-    return None
-
-
 def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) -> None:
     """Add the given note to the current chord"""
     global current_note
@@ -1181,7 +1062,9 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
     note_code = ord(note)
     lowercase_note = note.lower()
 
-    x = closest_note(proj, lowercase_note)
+    std_pitch = Representation.NOTE_DICT[lowercase_note]
+    x = proj.closest_note(std_pitch, STAVE_HEIGHT, current_bar, current_chord)
+
     if x is None:
         return
 

@@ -1,4 +1,5 @@
 from __future__ import annotations
+import math
 from .Note import Note
 
 
@@ -109,3 +110,28 @@ class Chord:
             i += 1
 
         return True
+
+    def split_chord(self) -> list[Chord]:
+        """Split a chord into valid note lengths"""
+        chords = []
+        length = self.length
+
+        if length in (1, 2, 3, 4):
+            return [self]
+
+        while length > 0:
+            new_chord = self.duplicate_chord()
+            new_length = float(math.floor(length))
+            if new_length == 0.0:
+                power = math.log(length, 2)
+                if power.is_integer():
+                    new_length = length
+                else:
+                    new_length = 2.0 ** math.floor(power)
+
+            new_chord.length = new_length
+            length -= new_length
+
+            chords.append(new_chord)
+
+        return chords

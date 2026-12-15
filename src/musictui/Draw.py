@@ -1,10 +1,11 @@
 import curses
 import math
 from curses import panel
+from .Exceptions import EndOfPad
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Objects.Note import Note
-from .Project import Project
+from .Objects.Project import Project
 
 
 class Draw:
@@ -183,23 +184,33 @@ class Draw:
             pad.addstr(x, y + 2, "•")
 
     @staticmethod
-    def draw_tie(pad: curses.window, chord: Chord) -> None:
+    def draw_tie(pad: curses.window, chord: Chord | None, cont_x: int | None) -> None:
         """Draw a tie from the current chord to the next"""
-        y = chord.y
-        x = (
-            Draw.determine_furthest_dist([note.pitch for note in chord.notes])
-            + Draw.MIDDLE_C
-            + 1
-        )
+
+        if chord is None:
+            y = 0
+            x = cont_x
+        else:
+            y = chord.y
+            x = (
+                Draw.determine_furthest_dist([note.pitch for note in chord.notes])
+                + Draw.MIDDLE_C
+                + 1
+            )
 
         linex = x + 1 if x > 10 else x - 1
+
         chars = ["\\", "_", "/"] if x > 10 else ["/", "▔", "\\"]
         pad.addstr(linex, y + 1, chars[0])
         y += 1
 
         above = pad.instr(x, y + 1, 3).decode("utf-8")
 
+        max_y = pad.getmaxyx()[1]
+
         while above not in ["❨", "⚪"]:
+            if y >= max_y - 1:
+                raise EndOfPad(x)
             pad.addstr(linex, y + 1, chars[1])
             y += 1
             above = pad.instr(x, y + 1, 3).decode("utf-8")
@@ -406,7 +417,10 @@ class Draw:
         for _bar in score:
             for chord in _bar.chords:
                 if chord.tie and not chord.rest:
-                    Draw.draw_tie(pads[_bar.pad], chord)
+                    try:
+                        Draw.draw_tie(pads[_bar.pad], chord, None)
+                    except EndOfPad as e:
+                        Draw.draw_tie(pads[_bar.pad + 1], None, e.x)
 
     @staticmethod
     def draw_exception(stdscr: curses.window, x: int, message: str) -> curses.window:

@@ -1,0 +1,181 @@
+from .Bar import Bar
+from .Chord import Chord
+
+
+class Project:
+    """Project class containing a project, its score, and its characteristics"""
+
+    def __init__(self) -> None:
+        self.beats = 4
+        self.score = [Bar(15, self.beats), Bar(41, self.beats)]
+        self.key = "C Major"
+        self.bpm = 120
+
+    def get_pad_index(self, bar_index: int) -> int:
+        """Return the pad of the current bar"""
+        return self.score[bar_index].pad
+
+    def create_new_bar(self) -> Bar:
+        """Create a new, empty bar"""
+        new_y = self.score[-1].endy
+        self.score.append(Bar(new_y, self.beats))
+
+        return self.score[-1]
+
+    def get_bar(self, bar_index: int) -> Bar:
+        """Return the current bar object"""
+        return self.score[bar_index]
+
+    def move_left(
+        self, bar_index: int, chord: Chord
+    ) -> tuple[int | None, Chord | None]:
+        """Given a bar and chord, return the previous chord, regardless of which bar it's in"""
+        # Check the current Bar
+        prev_chord = self.score[bar_index].get_prev_chord(chord)
+
+        if prev_chord:
+            return bar_index, prev_chord
+
+        # Is there a previous Bar?
+        if bar_index > 0:
+            prev_chord = self.score[bar_index - 1].get_last_chord()
+            return bar_index - 1, prev_chord
+
+        # If not, return None
+        return None, None
+
+    def move_right(
+        self, bar_index: int, chord: Chord
+    ) -> tuple[int | None, Chord | None]:
+        """Given a bar and chord, return the next chord along, regardless of which bar it's in"""
+
+        # Check the current Bar
+        next_chord = self.score[bar_index].get_next_chord(chord)
+
+        if next_chord:
+            return bar_index, next_chord
+
+        # Is there a next Bar? Then return the first chord of that Bar
+        if bar_index < len(self.score) - 1:
+            return bar_index + 1, self.score[bar_index + 1].chords[0]
+
+        # If not, return None
+        return None, None
+
+    def clear_project(self) -> None:
+        """Reset a project's score to two empty bars"""
+        first_bar = Bar(15, self.beats)
+        self.score = [first_bar, Bar(first_bar.endy, self.beats)]
+
+    def delete_prev_tie(self, current_bar: int, current_chord: Chord) -> bool:
+        """Remove the tie from the chord preceding the given one"""
+        [prev_bar, prev_chord] = self.move_left(current_bar, current_chord)
+        if prev_bar is not None and prev_chord is not None:
+            prev_chord.tie = False
+            return True
+        return False
+
+    def chords(self) -> list[Chord]:
+        """Returns a list of all chords in the score without bars"""
+        chord_list = []
+        for _bar in self.score:
+            chord_list.extend(_bar.chords)
+
+        return chord_list
+
+    def closest_note(
+        self, std_pitch: int, STAVE_HEIGHT: int, current_bar: int, current_chord: Chord
+    ) -> int | None:
+        """Given a note, determines the smartest pitch considering existing or previous notes"""
+
+        # Determine the comparison note
+        if not current_chord.rest:
+            high = current_chord.notes[0].pitch
+        else:
+            [prev_bar, prev_chord] = self.move_left(current_bar, current_chord)
+            high = (
+                13
+                if (prev_bar is None or prev_chord.rest)
+                else prev_chord.notes[0].pitch
+            )
+
+        # Which direction to shift the note in
+        direction = -1 if std_pitch > high else 1
+
+        while abs(std_pitch - high) > 3:
+            std_pitch += 7 * direction
+
+        note_pitches = [note.pitch for note in current_chord.notes]
+
+        # If the ideal pitch is not already on the stave
+        if std_pitch not in note_pitches and 2 <= std_pitch <= STAVE_HEIGHT - 2:
+            return std_pitch
+
+        # Otherwise, determine the next best pitch
+        upper, lower = std_pitch, std_pitch
+        while upper >= 2 or lower <= STAVE_HEIGHT - 2:
+            upper += -7
+            lower += 7
+
+            if upper >= 2 and upper not in note_pitches:
+                return upper
+
+            if lower <= STAVE_HEIGHT - 2 and lower not in note_pitches:
+                return lower
+        return None
+
+    def redo_bar_lengths(self, length: int) -> list[Bar]:
+        """Given a score, return a copy of new score with bars of the given length
+        and appropriately added rests"""
+
+        new_score = Project.resort_chord_list(self.chords(), length)
+
+        # If the last bar needs to be lengthened with rests
+        last_bar = new_score[-1]
+        if last_bar.total_length() < length:
+            new_chord = Chord(-1, length - last_bar.total_length(), 0)
+            rests_to_add = new_chord.split_chord()
+            last_bar.chords = last_bar.chords + rests_to_add
+
+        self.score = new_score
+
+    @staticmethod
+    def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
+        """Given a list of chords and beats per bar, resort the existing chords into bars.
+        Return the new score"""
+        new_score: list[Bar] = []
+        bar_index = 0
+
+        while len(chord_list) > 0:
+            chord = chord_list[0]
+
+            # Create a new bar if needed
+            if bar_index == len(new_score):
+                new_score.append(Bar(0, new_beats))
+                new_score[-1].empty_bar()
+
+            _bar = new_score[bar_index]
+            _bar.chords.append(chord)
+
+            # If the bar length exceeds new_beats
+            if _bar.total_length() > new_beats:
+                remainder = _bar.total_length() - new_beats
+                new_chord = chord.duplicate_chord()
+                new_chord.length = remainder
+                chords_to_add = new_chord.split_chord()
+
+                for c in chords_to_add[:-2]:
+                    c.tie = True
+
+                # TODO: is it possible for chord.length to be invalid? i.e. 1.5 length
+                chord.length -= remainder
+                chord.tie = True
+                chord_list = chord_list[:1] + chords_to_add + chord_list[1:]
+
+            # A bar that exceeded length will have the correct length by this point
+            if _bar.total_length() == new_beats:
+                bar_index += 1
+
+            chord_list.pop(0)
+
+        return new_score

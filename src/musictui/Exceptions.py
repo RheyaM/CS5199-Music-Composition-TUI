@@ -28,9 +28,19 @@ class NoLengthGivenException(Exception):
 class InvalidStringFormat(Exception):
     """Raised when the string does not match the expected format"""
 
-    def __init__(self, *args, string=None) -> None:
-        super().__init__(*args)
+    default = "String does not match expected format"
+
+    def __init__(self, string=None) -> None:
+        super().__init__(string or self.default)
         self.string = string
+
+
+class EndOfPad(Exception):
+    """Raised when the end of the pad is reached during writing"""
+
+    def __init__(self, x=None):
+        super().__init__("End of pad reached")
+        self.x = x
 
 
 # Future Exceptions to go here

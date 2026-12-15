@@ -3,9 +3,8 @@ import curses
 import subprocess
 from curses.textpad import Textbox, rectangle
 import lilypond
-from .Project import Project
+from .Objects.Project import Project
 from .Representation import Representation
-
 
 
 class File:

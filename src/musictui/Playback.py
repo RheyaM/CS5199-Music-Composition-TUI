@@ -6,7 +6,7 @@ import os
 from pygame import mixer
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
-from .Project import Project
+from .Objects.Project import Project
 
 
 class Playback:

@@ -5,9 +5,13 @@ import os
 from pathlib import Path
 from musicscore import Part, Score
 from musicscore import Chord as Musicscore_Chord
+from music21 import stream, meter, tempo, articulations
+from music21 import note as note21
+from music21 import chord as chord21
+from music21 import key as key21
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
-from .Project import Project
+from .Objects.Project import Project
 from .Exceptions import (
     InvalidCharException,
     NoLengthGivenException,
@@ -149,7 +153,7 @@ class Representation:
         notes = string[beats_match.end(1) + 1 : :]
         open("log.txt", "a").write(f"\nbeats: {notes}")
 
-        key_match = re.search("K:(.+)\s", notes)
+        key_match = re.search("K:(.+)\s|", notes)
         if key_match is None:
             raise InvalidStringFormat(string="K:<key>")
 
@@ -355,7 +359,6 @@ class Representation:
     @staticmethod
     def score_to_lilypond(proj: Project) -> str:
         """Convert a score to lilypond notation"""
-        score = proj.score
         beats = proj.beats
         key = proj.key
         bpm = proj.bpm
@@ -372,9 +375,9 @@ class Representation:
 
         string += f"\\time {beats}/4 "
 
-        [pitch, mode] = key.split(" ")
-        pitch = pitch.replace("#", "is").replace("b", "es").lower()
-        string += f"\\key {pitch} \\{mode.lower()} "
+        [_pitch, mode] = key.split(" ")
+        _pitch = _pitch.replace("#", "is").replace("b", "es").lower()
+        string += f"\\key {_pitch} \\{mode.lower()} "
 
         string += f"\\tempo 4 = {bpm}"
 
@@ -428,7 +431,7 @@ class Representation:
         return string + "}}"
 
     @staticmethod
-    def score_to_xml(proj: Project, file: str) -> None:
+    def tries(proj: Project, file: str) -> None:
         """Conversion from a Project object to an xml file. Creates .xml file"""
         s = Score(title="MusicTUI Project")
         p = s.add_child(Part("hw2", name="HW2"))
@@ -451,3 +454,46 @@ class Representation:
         file_name = file if file != "" else "Untitled"
         xml_path = Path("Exports/" + file_name).with_suffix(".xml")
         s.export_xml(xml_path)
+
+    @staticmethod
+    def score_to_xml(proj: Project, file: str) -> None:
+        """Conversion from a Project object to an xml file. Creates .xml file"""
+        chord_list = proj.chords()
+
+        s = stream.Stream()
+        s.insert(0.0, meter.TimeSignature(str(proj.beats) + "/4"))
+        split = proj.key.split(" ")
+        s.insert(0.0, key21.Key(split[0], split[1].lower()))
+        s.insert(0.0, tempo.MetronomeMark(proj.bpm))
+
+        length = 0
+
+        for chord in chord_list:
+            note_pitches = Playback.chord_to_pitches(chord, proj.key)
+            if note_pitches is None:
+                n = note21.Rest(chord.length)
+                s.append(n)
+                continue
+
+            length += chord.length
+            if chord.tie:
+                continue
+
+            standardised_list = [pitch + 69 for pitch in note_pitches]
+            c = chord21.Chord(standardised_list)
+            c.quarterLength = length
+
+            if chord.accent:
+                c.articulations.append(articulations.Accent())
+            if chord.staccato:
+                c.articulations.append(articulations.Staccato())
+            s.append(c)
+            length = 0
+
+        if not os.path.isdir("./Exports"):
+            os.makedirs("./Exports")
+
+        file_name = file if file != "" else "Untitled"
+
+        musicxml_file = "Exports/" + file_name + ".xml"
+        s.write("musicxml", fp=musicxml_file)
