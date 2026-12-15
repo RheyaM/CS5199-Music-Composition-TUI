@@ -448,7 +448,6 @@ class Draw:
         ch = stdscr.getch()
 
         while ch in [10, 46, 62, 261, 260, 60, 32]:
-
             if ch in [10, 46, 62, 32, 261] and current_page < len(panels) - 1:
                 current_page += 1
             elif ch in [260, 60]:
@@ -471,7 +470,9 @@ class Draw:
         curses.doupdate()
 
     @staticmethod
-    def construct_pop_up(stdscr: curses.window) -> tuple[list[curses.window], list[curses.panel.panel]]:
+    def construct_pop_up(
+        stdscr: curses.window,
+    ) -> tuple[list[curses.window], list[curses.panel.panel]]:
         """Read in pop_up.txt and construct wins and panels lists"""
         width = stdscr.getmaxyx()[1]
         wins = []
@@ -494,7 +495,12 @@ class Draw:
 
                     if win.getparyx()[0] != -1:
                         win = wins[-1]
-                    win = win.subwin(int(dimensions[0]), int(dimensions[1]), int(dimensions[2]), int(dimensions[3]))
+                    win = win.subwin(
+                        int(dimensions[0]),
+                        int(dimensions[1]),
+                        int(dimensions[2]),
+                        int(dimensions[3]),
+                    )
                     win.box()
                     continue
 

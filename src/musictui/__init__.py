@@ -62,7 +62,6 @@ def main_program(stdscr: curses.window) -> None:
     set_currents(proj, 0, 0, 0)
     set_up_tui(proj, stdscr)
 
-
     textbox: curses.window = set_up_textbox(proj)
     hints: curses.window = set_up_hints()
     stave_pad: curses.window = get_current_pad(proj)
@@ -158,6 +157,10 @@ def main_program(stdscr: curses.window) -> None:
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
                 set_curses_modes(stdscr)
 
+            case "l":
+                [proj, file] = load(file, proj, stdscr)
+                set_curses_modes(stdscr)
+
             case "h":
                 navigate_away_from(stave_pad)
                 refresh_visible_pads(proj.score, stdscr)
@@ -216,7 +219,9 @@ def main_program(stdscr: curses.window) -> None:
             change_to_score(current_chords, Representation.score_to_string(proj))
 
         textbox.clear()
-        textbox.addstr(1, 0, Representation.score_to_string(proj)[0:(stdscr_width - 2) * 2])
+        textbox.addstr(
+            1, 0, Representation.score_to_string(proj)[0 : (stdscr_width - 2) * 2]
+        )
         textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
 
         hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
@@ -260,9 +265,11 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write("\n" + str(e))
 
-    except InvalidStringFormat as e:
+    except InvalidStringFormat:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write(f"\nInvalid String Format: {file}")
+
+    open("log.txt", "a").write(f"\n{proj.score}")
 
     set_currents(proj, 0, 0, 0)
     redo_all_pads(proj.score)
@@ -319,7 +326,7 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
     exception_win = None
     writing_box = curses.newwin(2, stdscr_width - 3, stdscr_height - 5, 0)
-    writing_box.addstr(Representation.score_to_string(proj)[0:(stdscr_width - 4) * 2])
+    writing_box.addstr(Representation.score_to_string(proj)[0 : (stdscr_width - 4) * 2])
 
     curses.curs_set(1)
 
@@ -621,6 +628,7 @@ def change_to_score(current_chords: list[Chord], new_string: str) -> None:
 
     # Keeping the last 20 edits
     del prev_stack[0:-21]
+
 
 def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     """Set up curses, stdscr, and the stave pads"""

@@ -2,6 +2,7 @@
 
 import music
 import pygame
+import os
 from pygame import mixer
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
@@ -31,6 +32,8 @@ class Playback:
     @staticmethod
     def create_audio(proj: Project, current_bar: int, file: str) -> None:
         """Generate a .wav file from the given score and key"""
+        if not os.path.exists("Exports"):
+            os.makedirs("Exports")
         all_chords = Playback.score_to_playback(proj.bpm, proj.score, proj.key)
 
         melody = music.horizontal_stack(

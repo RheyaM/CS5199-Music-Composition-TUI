@@ -1,10 +1,11 @@
+import os
 import curses
-import lilypond
 import subprocess
 from curses.textpad import Textbox, rectangle
+import lilypond
 from .Project import Project
-from .Draw import Draw
 from .Representation import Representation
+
 
 
 class File:
@@ -31,6 +32,7 @@ class File:
         myfile.close()
 
         proj = Representation.string_to_proj(string)
+
         file = text  # Will include .txt
 
         return proj, file
@@ -65,14 +67,16 @@ class File:
         file: str, stdscr: curses.window, textbox: curses.window, stdscr_height: int
     ) -> str:
         """Save the score to the current file name. Calls saveas() if there is no file name"""
+        if not os.path.exists("Masterpieces"):
+            os.makedirs("Masterpieces")
         if file != "":
             with open("Masterpieces/" + file, "w", encoding="utf-8") as myfile:
-                myfile.write(textbox.instr(1, 0).decode("utf-8"))
+                myfile.write(textbox.instr(1, 0).decode("utf-8").rstrip())
 
             myfile.close()
             return file
-        else:
-            return File.save_as(file, stdscr, textbox, stdscr_height)
+
+        return File.save_as(file, stdscr, textbox, stdscr_height)
 
     @staticmethod
     def save_as(
@@ -86,10 +90,12 @@ class File:
         stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
 
         text = File.create_textbox(stdscr_height, stdscr)
+        if not os.path.exists("Masterpieces"):
+            os.makedirs("Masterpieces")
 
         if text != "":
             with open("Masterpieces/" + text + ".txt", "w", encoding="utf-8") as myfile:
-                myfile.write(textbox.instr(1, 0).decode("utf-8"))
+                myfile.write(textbox.instr(1, 0).decode("utf-8").rstrip())
             myfile.close()
             file = text + ".txt"
 
@@ -101,6 +107,9 @@ class File:
     @staticmethod
     def export_to_lilypond(file: str, string: str) -> None:
         """Create a .ly file and PDF using the lilypond library"""
+
+        if not os.path.exists("Exports"):
+            os.makedirs("Exports")
 
         if file == "":
             lilypond_file = "Exports/Untitled.ly"

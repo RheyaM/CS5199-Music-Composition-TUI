@@ -2,6 +2,9 @@
 
 import re
 import os
+from pathlib import Path
+from musicscore import Part, Score
+from musicscore import Chord as Musicscore_Chord
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
 from .Project import Project
@@ -10,9 +13,6 @@ from .Exceptions import (
     NoLengthGivenException,
     InvalidStringFormat,
 )
-from pathlib import Path
-from musicscore import Part, Score
-from musicscore import Chord as Musicscore_Chord
 from .Playback import Playback
 
 
@@ -139,6 +139,7 @@ class Representation:
 
         bpm = bpm_match.group(1)
         notes = string[bpm_match.end(1) + 1 : :]
+        open("log.txt", "a").write(f"\nbpm: {notes}")
 
         beats_match = re.search("B:(\d)\s", string)
         if beats_match is None:
@@ -146,6 +147,7 @@ class Representation:
 
         beats = beats_match.group(1)
         notes = string[beats_match.end(1) + 1 : :]
+        open("log.txt", "a").write(f"\nbeats: {notes}")
 
         key_match = re.search("K:(.+)\s", notes)
         if key_match is None:
@@ -154,6 +156,7 @@ class Representation:
         key = key_match.group(1)
         notes = notes[key_match.end(1) + 1 : :]
 
+        open("log.txt", "a").write(f"\nproject_attributes: {key_match.end(1)}")
         return [bpm, beats, key, notes]
 
     @staticmethod
@@ -170,6 +173,7 @@ class Representation:
         notes = notes.replace(" ", "")
 
         # While there are still bars to extract
+        open("log.txt", "a").write(f"\n{notes}")
         while len(notes) > 1:
             [_bar, notes] = Representation.extract_bar(notes, beats)
             score.append(_bar)
@@ -188,15 +192,15 @@ class Representation:
         and the remaining substring containing the last |"""
 
         bar_notes = substring[1::]
-        bar = Bar(0, beats)
-        bar.empty_bar()
+        _bar = Bar(0, beats)
+        _bar.empty_bar()
 
         while len(bar_notes) > 1:
             ch = bar_notes[0]
 
             if ch == "|":
-                bar.redo_y()
-                return bar, bar_notes
+                _bar.redo_y()
+                return _bar, bar_notes
 
             if ch == "<":
                 [chord, bar_notes] = Representation.extract_chord(bar_notes)
@@ -234,10 +238,10 @@ class Representation:
             if ">" in chord_attributes:
                 chord.accent = True
 
-            bar.chords.append(chord)
+            _bar.chords.append(chord)
 
-        bar.redo_y()
-        return bar, bar_notes
+        _bar.redo_y()
+        return _bar, bar_notes
 
     @staticmethod
     def extract_chord_attributes(substring: str) -> tuple[list[str], str]:
@@ -315,7 +319,6 @@ class Representation:
         if substring[0] in ["#", "-", "n"]:
             return [substring[0], substring[1::]]
         return ["", substring]
-                
 
     @staticmethod
     def extract_chord(substring: str) -> tuple[Chord | None, str]:
@@ -430,6 +433,9 @@ class Representation:
         s = Score(title="MusicTUI Project")
         p = s.add_child(Part("hw2", name="HW2"))
 
+        if not os.path.exists("Exports"):
+            os.makedirs("Exports")
+
         chord_list = proj.chords()
         for chord in chord_list:
             note_pitches = Playback.chord_to_pitches(chord, proj.key)
@@ -443,5 +449,5 @@ class Representation:
             os.makedirs("./Exports")
 
         file_name = file if file != "" else "Untitled"
-        xml_path = Path("./Exports/" + file_name).with_suffix(".xml")
+        xml_path = Path("Exports/" + file_name).with_suffix(".xml")
         s.export_xml(xml_path)
