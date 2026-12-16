@@ -104,9 +104,12 @@ def main_program(stdscr: curses.window) -> None:
 
             case "KEY_SRIGHT":
                 shift(proj, "right")
+                change_made = False
 
             case "KEY_SLEFT":
                 shift(proj, "left")
+                change_made = False
+
 
             case "kDN5" | ",":
                 transpose(proj, "down", 1)
@@ -449,6 +452,7 @@ def create_menu(
     menu.items.append(MenuItem("Change bpm", menu=menu))
     menu.items.append(MenuItem("Export to PDF", menu=menu))
     menu.items.append(MenuItem("Export to MusicXML", menu=menu))
+    menu.items.append(MenuItem("Export to MIDI", menu=menu))
 
     time_selection = -1
     key_selection = -1
@@ -493,7 +497,12 @@ def create_menu(
 
             case 7:
                 menu.pause()
-                Representation.score_to_xml(proj, file)
+                Representation.score_to_xml_or_midi(proj, file, "musicxml")
+
+            case 8:
+                menu.pause()
+                Representation.score_to_xml_or_midi(proj, file, "midi")
+
 
     new_beats = (
         None

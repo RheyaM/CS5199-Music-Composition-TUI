@@ -456,8 +456,21 @@ class Representation:
         s.export_xml(xml_path)
 
     @staticmethod
-    def score_to_xml(proj: Project, file: str) -> None:
-        """Conversion from a Project object to an xml file. Creates .xml file"""
+    def score_to_xml_or_midi(proj: Project, file: str, file_type: str) -> None:
+        """Export the score to Exports/ as a musicxml or MIDI file"""
+        s = Representation.score_to_stream(proj)
+
+        if not os.path.isdir("./Exports"):
+            os.makedirs("./Exports")
+
+        file_name = file if file != "" else "Untitled"
+
+        musicxml_file = "Exports/" + file_name + ".xml"
+        s.write(file_type, fp=musicxml_file)
+
+    @staticmethod
+    def score_to_stream(proj: Project) -> stream.Stream:
+        """Conversion from a Project object to an Stream object"""
         chord_list = proj.chords()
 
         s = stream.Stream()
@@ -490,10 +503,4 @@ class Representation:
             s.append(c)
             length = 0
 
-        if not os.path.isdir("./Exports"):
-            os.makedirs("./Exports")
-
-        file_name = file if file != "" else "Untitled"
-
-        musicxml_file = "Exports/" + file_name + ".xml"
-        s.write("musicxml", fp=musicxml_file)
+        return s
