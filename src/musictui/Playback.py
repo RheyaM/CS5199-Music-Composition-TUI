@@ -76,7 +76,11 @@ class Playback:
     @staticmethod
     def check_audio() -> bool:
         """Return true if the audio is currently playing"""
-        return mixer.music.get_busy()
+
+        if mixer.get_init():
+            if mixer.music.get_busy():
+                return True
+        return False
 
     @staticmethod
     def score_to_playback(bpm: int, score: list[Bar], key: str) -> list[object]:

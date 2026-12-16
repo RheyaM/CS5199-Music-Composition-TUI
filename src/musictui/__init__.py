@@ -123,7 +123,7 @@ def main_program(stdscr: curses.window) -> None:
             case "#" | "-" | "n" | "!" | ">":
                 toggle_note_attribute(stave_pad, char)
 
-            case "t":
+            case "t" | "T":
                 add_tie(proj)
 
             case "[":
@@ -134,16 +134,15 @@ def main_program(stdscr: curses.window) -> None:
                 inc_length(proj)
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-            case "p":
-                Playback.create_audio(proj, current_bar, file)
+            case "p" | "P":
+                if Playback.check_audio():
+                    Playback.stop_audio()
+                else:
+                    Playback.create_audio(proj, current_bar, file)
                 change_made = False
 
-            # TODO: make P start and also stop the audio. V must be for pasting !!!!
-            case "v":
-                Playback.stop_audio()
-                change_made = False
 
-            case "z":
+            case "z" | "Z":
                 proj = undo(proj)
                 change_made = False
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
@@ -156,7 +155,7 @@ def main_program(stdscr: curses.window) -> None:
                 file = File.save_as(file, stdscr, textbox, stdscr_height)
                 change_made = False
 
-            case "k":
+            case "k" | "K":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
                 set_curses_modes(stdscr)
 
@@ -164,13 +163,13 @@ def main_program(stdscr: curses.window) -> None:
                 [proj, file] = load(file, proj, stdscr)
                 set_curses_modes(stdscr)
 
-            case "j":
+            case "x" | "X":
                 clipboard = copy()
 
-            case "u":
+            case "v":
                 paste(proj, clipboard)
 
-            case "h":
+            case "h" | "H":
                 navigate_away_from(stave_pad)
                 refresh_visible_pads(proj.score, stdscr)
                 proj = string_mode(proj, stdscr)
@@ -178,7 +177,7 @@ def main_program(stdscr: curses.window) -> None:
             case "0":
                 clear_all(proj)
 
-            case "o":
+            case "o" | "O":
                 Draw.pop_up(stdscr)
 
             case "KEY_RESIZE":
@@ -747,7 +746,7 @@ def copy() -> list[Chord]:
 
 def shift(proj: Project, direction: str) -> None:
     """Select multiple chords"""
-    open("log.txt", "a").write("\nshifting")
+
     # Determine if the direction given is the same as the current direction
     chord_list = [sel[1] for sel in selected]
     if not chord_list:
@@ -762,9 +761,15 @@ def shift(proj: Project, direction: str) -> None:
         if not selected:
             selected.append((current_bar, current_chord))
         if direction == "right":
-            selected.append(proj.move_right(selected[-1][0], selected[-1][1]))
+            bar_index, chord = proj.move_right(selected[-1][0], selected[-1][1])
+            if bar_index is None:
+                return
+            selected.append((bar_index, chord))
         else:
-            selected.insert(0, proj.move_left(selected[0][0], selected[0][-1]))
+            bar_index, chord = proj.move_left(selected[0][0], selected[0][-1])
+            if bar_index is None:
+                return
+            selected.insert(0, (bar_index, chord))
         highlight_selected(proj)
 
         return
@@ -787,8 +792,6 @@ def shift(proj: Project, direction: str) -> None:
         selected.clear()
 
     highlight_selected(proj)
-
-    # TODO: Drawing/highlighting
 
 
 def redo_all_pads(score: list[Bar]) -> None:
@@ -919,7 +922,9 @@ def toggle_note_attribute(pad: curses.window, attr: str) -> None:
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
 
-def navigate_away_from(pad: curses.window, x:int | None=None, y:int | None = None) -> None:
+def navigate_away_from(
+    pad: curses.window, x: int | None = None, y: int | None = None
+) -> None:
     """Remove highlight from current note"""
     if y is None:
         [x, y] = get_current_coords()
@@ -959,8 +964,6 @@ def navigate_to_note(
 
 def highlight_selected(proj: Project) -> None:
     """Highlight selected chords"""
-    # Just a rectangle from current chord to last of selected?? dont take height into acc
-    # rectangle from like D to G
 
     for bar_index, chord in selected:
         pad = pads[proj.get_pad_index(bar_index)]
@@ -968,9 +971,8 @@ def highlight_selected(proj: Project) -> None:
             navigate_to_note(pad, -1, chord.y)
         else:
             for note in chord.notes:
-                navigate_to_note(
-                    pad, note.pitch, chord.y
-                )
+                navigate_to_note(pad, note.pitch, chord.y)
+
 
 def reset_selected(proj: Project) -> None:
     """Clear selected and remove highlighting"""
@@ -983,6 +985,7 @@ def reset_selected(proj: Project) -> None:
             for note in chord.notes:
                 navigate_away_from(pad, note.pitch, chord.y)
     selected.clear()
+
 
 def horizontal_navigation(proj: Project, direction: str) -> None:
     """Navigate horizontally: between chords"""
@@ -1075,10 +1078,25 @@ def get_current_coords() -> list[int]:
     x = current_note.pitch
     return [x, y]
 
+def remove_chords(proj: Project) -> Note:
+    """Remove all chords in selected"""
+    for bar_index, chord in selected:
+        note = chord.replace_chord(-1)
+        if chord == current_chord:
+            return_note = note
+        proj.delete_prev_tie(bar_index, chord)
+
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+    return return_note
+        
 
 def remove_note(proj: Project, pad: curses.window) -> None:
     """Remove the current note from the current chord"""
     global current_note
+
+    if selected:
+        current_note = remove_chords(proj)
+        return
 
     if not current_chord.rest:
         current_note = current_chord.remove_note(current_note)

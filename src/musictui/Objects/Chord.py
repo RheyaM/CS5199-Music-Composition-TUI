@@ -62,6 +62,11 @@ class Chord:
         self.staccato = False
         self.accent = False
 
+        if pitch == -1:
+            self.rest = True
+        else:
+            self.rest = False
+
         return self.notes[0]
 
     def toggle_tie(self) -> None:
