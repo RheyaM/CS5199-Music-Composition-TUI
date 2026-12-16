@@ -103,10 +103,10 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "KEY_SRIGHT":
-                shift(proj, pads, "right")
+                shift(proj, "right")
 
             case "KEY_SLEFT":
-                shift(proj, pads, "left")
+                shift(proj, "left")
 
             case "kDN5" | ",":
                 transpose(proj, "down", 1)
@@ -745,9 +745,9 @@ def copy() -> list[Chord]:
     return [sel[1] for sel in selected]
 
 
-def shift(proj: Project, pads: list[curses.window], direction: str) -> None:
+def shift(proj: Project, direction: str) -> None:
     """Select multiple chords"""
-
+    open("log.txt", "a").write("\nshifting")
     # Determine if the direction given is the same as the current direction
     chord_list = [sel[1] for sel in selected]
     if not chord_list:
@@ -765,18 +765,28 @@ def shift(proj: Project, pads: list[curses.window], direction: str) -> None:
             selected.append(proj.move_right(selected[-1][0], selected[-1][1]))
         else:
             selected.insert(0, proj.move_left(selected[0][0], selected[0][-1]))
+        highlight_selected(proj)
 
         return
 
     # Moving in the opposite direction
     if direction == "right":
-        selected.pop(0)
+        to_revert = selected.pop(0)
     else:
-        selected.pop(-1)
+        to_revert = selected.pop(-1)
+
+    pad = pads[proj.get_pad_index(to_revert[0])]
+    chord = to_revert[1]
+    if chord.rest:
+        navigate_away_from(pad, -1, chord.y)
+    for note in chord.notes:
+        navigate_away_from(pad, note.pitch, chord.y)
 
     # If only the current chord remains, clear selected
     if len(selected) == 1:
         selected.clear()
+
+    highlight_selected(proj)
 
     # TODO: Drawing/highlighting
 
@@ -909,10 +919,10 @@ def toggle_note_attribute(pad: curses.window, attr: str) -> None:
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
 
-def navigate_away_from(pad: curses.window) -> None:
+def navigate_away_from(pad: curses.window, x:int | None=None, y:int | None = None) -> None:
     """Remove highlight from current note"""
-
-    [x, y] = get_current_coords()
+    if y is None:
+        [x, y] = get_current_coords()
 
     if x == -1 or x is None:
         for i in range(MIDDLE_C, MIDDLE_C + 4):
@@ -925,10 +935,13 @@ def navigate_away_from(pad: curses.window) -> None:
             pad.chgat(x, y, 2, curses.color_pair(2))
 
 
-def navigate_to_note(pad: curses.window) -> None:
+def navigate_to_note(
+    pad: curses.window, x: int | None = None, y: int | None = None
+) -> None:
     """Highlight the current note"""
 
-    [x, y] = get_current_coords()
+    if x is None and y is None:
+        [x, y] = get_current_coords()
 
     if x is not None:
         if x != -1:
@@ -944,10 +957,37 @@ def navigate_to_note(pad: curses.window) -> None:
                 pad.chgat(MIDDLE_C, y, 2, curses.color_pair(1))
 
 
+def highlight_selected(proj: Project) -> None:
+    """Highlight selected chords"""
+    # Just a rectangle from current chord to last of selected?? dont take height into acc
+    # rectangle from like D to G
+
+    for bar_index, chord in selected:
+        pad = pads[proj.get_pad_index(bar_index)]
+        if chord.rest:
+            navigate_to_note(pad, -1, chord.y)
+        else:
+            for note in chord.notes:
+                navigate_to_note(
+                    pad, note.pitch, chord.y
+                )
+
+def reset_selected(proj: Project) -> None:
+    """Clear selected and remove highlighting"""
+
+    for bar_index, chord in selected:
+        pad = pads[proj.get_pad_index(bar_index)]
+        if chord.rest:
+            navigate_away_from(pad, -1, chord.y)
+        else:
+            for note in chord.notes:
+                navigate_away_from(pad, note.pitch, chord.y)
+    selected.clear()
+
 def horizontal_navigation(proj: Project, direction: str) -> None:
     """Navigate horizontally: between chords"""
 
-    selected.clear()
+    reset_selected(proj)
     score = proj.score
     navigate_away_from(get_current_pad(proj))
 
