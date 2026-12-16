@@ -132,7 +132,7 @@ def main_program(stdscr: curses.window) -> None:
 
             case "]":
                 inc_length(proj)
-                Draw.draw_bars_from(proj, pads, current_bar, STAVE_HEIGHT)
+                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "p":
                 Playback.create_audio(proj, current_bar, file)
@@ -166,7 +166,6 @@ def main_program(stdscr: curses.window) -> None:
 
             case "j":
                 clipboard = copy()
-                open("log.txt", "a").write(f"\nclipboard: {clipboard}")
 
             case "u":
                 paste(proj, clipboard)
@@ -275,8 +274,6 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
     except InvalidStringFormat:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write(f"\nInvalid String Format: {file}")
-
-    open("log.txt", "a").write(f"\n{proj.score}")
 
     set_currents(proj, 0, 0, 0)
     redo_all_pads(proj.score)
@@ -651,13 +648,21 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
 
     x: int = 0
 
+    if len(visible) > len(pads):
+        del visible[len(pads) :]
+
     # Refresh all visible staves
     for index in visible:
         pad: curses.window = pads[index]
         [top, bottom] = get_pad_min_max(score, index)
 
         pad.refresh(
-            top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 6), stdscr_width - 2,
+            top,
+            0,
+            x,
+            0,
+            min(x + (bottom - top) + 1, stdscr_height - 6),
+            stdscr_width - 2,
         )
         x += bottom - top
 
@@ -667,7 +672,12 @@ def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
         [top, bottom] = get_pad_min_max(score, visible[-1] + 1)
 
         pad.refresh(
-            top, 0, x, 0, min(x + (bottom - top) + 1, stdscr_height - 7), stdscr_width - 2,
+            top,
+            0,
+            x,
+            0,
+            min(x + (bottom - top) + 1, stdscr_height - 7),
+            stdscr_width - 2,
         )
 
     else:
@@ -716,30 +726,16 @@ def paste(proj: Project, clipboard: list[Chord]) -> None:
     idx = proj.score[current_bar].chords.index(current_chord)
     proj.score[current_bar].chords[idx:idx] = clipboard
 
-    chord_list = proj.chords()
     to_delete_chord = proj.score[current_bar].chords[idx + len(clipboard)]
 
     # Remove chords from chord_list until the space requirements are satisfied
-    sort_idx = chord_list.index(to_delete_chord)
-    while total_length > 0 and sort_idx < len(chord_list):
-        chord = chord_list[sort_idx]
-
-        if chord.length > total_length:
-            duplicate = chord.duplicate_chord()
-            duplicate.length = chord.length - total_length
-            chord_list[sort_idx:sort_idx] = duplicate.split_chord()
-
-        total_length -= chord.length
-        chord_list.remove(chord)
-
-    proj.score = [proj.score[0]]
-    proj.score[0].chords = chord_list
-    proj.redo_bar_lengths(proj.beats)
+    proj.remove_chords(to_delete_chord, total_length)
     set_currents(proj, current_bar, idx, 0)
 
     proj.redo_all_ys()
     redo_all_pads(proj.score)
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
 
 def copy() -> list[Chord]:
     """Generating a list of chords to sit in the clipboard"""
@@ -784,6 +780,7 @@ def shift(proj: Project, pads: list[curses.window], direction: str) -> None:
 
     # TODO: Drawing/highlighting
 
+
 def redo_all_pads(score: list[Bar]) -> None:
     """Redo all y values of every bar, beat and chord to get true y values."""
 
@@ -813,6 +810,10 @@ def redo_all_pads(score: list[Bar]) -> None:
 
         current_pad = _bar.pad
         end_y = _bar.endy
+
+    # If a visible pad is outside the new range of pads
+    if visible[-1] > current_pad:
+        shift_visible(score, current_pad)
 
     del pads[current_pad + 1 :]
 
@@ -860,72 +861,23 @@ def inc_length(proj: Project) -> None:
     if index == len(score[current_bar].chords) - 1 and current_chord.rest:
         return
 
+    next_chord = proj.move_right(current_bar, current_chord)[1]
+    if next_chord is None:
+        next_chord = proj.create_new_bar().chords[0]
+        redo_all_pads(score)
+
     if current_chord.length in (2, 3, 4):
-        if index != len(score[current_bar].chords) - 1:
-            current_chord.length += 1
-        override_chords(proj, current_bar, current_chord, 1)
+        current_chord.length += 1
+        length = 1
 
     else:
         length = current_chord.length
-        # If it's not the last chord in the bar, increase the length
-        if index != len(score[current_bar].chords) - 1:
-            current_chord.length *= 2
+        current_chord.length *= 2
 
-        override_chords(proj, current_bar, current_chord, length)
+    proj.remove_chords(next_chord, length)
 
-    redo_all_pads(score)
-
-
-# Note: the space to override will always be <= 1
-def override_chords(proj: Project, bar_index: int, chord: Chord, space: float) -> None:
-    """Given a chord and the space (length) to override, remove
-    the appropriate number of following chords."""
-
-    score = proj.score
-
-    while space > 0:
-        [next_bar, next_chord] = proj.move_right(bar_index, chord)
-        index = score[bar_index].chords.index(chord)
-
-        # If there is no next chord to override, create a new_bar
-        if next_chord is None or next_bar is None:
-            new_bar = proj.create_new_bar()
-
-            new_chord = chord.duplicate_chord()
-            new_chord.length = space
-            new_chord.y = new_bar.chords[0].y
-
-            new_bar.chords.insert(0, new_chord)
-
-            override_chords(proj, len(score) - 1, new_chord, new_chord.length)
-
-            chord.tie = True
-            space = 0
-
-        # There is another chord to override, within the bar or in the next one
-        else:
-            if bar_index != next_bar:
-                new_chord = chord.duplicate_chord()
-                new_chord.length = space
-                new_chord.y = score[next_bar].chords[0].y
-
-                score[next_bar].chords.insert(0, new_chord)
-
-                chord.tie = True
-
-            score[next_bar].chords.remove(next_chord)
-            space -= next_chord.length
-
-            # Chord overriden, and it needs a remainder
-            if space < 0:
-                remainder_chord = next_chord.duplicate_chord()
-                remainder_chord.length = abs(space)
-
-                chords_to_add = remainder_chord.split_chord()
-                for c in chords_to_add:
-                    score[next_bar].chords.insert(index + 1, c)
-
-                score[next_bar].redo_y()
+    proj.redo_all_ys()
+    redo_all_pads(proj.score)
 
 
 def get_current_pad(proj: Project) -> curses.window:

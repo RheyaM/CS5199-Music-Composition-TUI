@@ -17,6 +17,7 @@ class Project:
 
     def create_new_bar(self) -> Bar:
         """Create a new, empty bar"""
+
         new_y = self.score[-1].endy
         self.score.append(Bar(new_y, self.beats))
 
@@ -125,19 +126,13 @@ class Project:
         return None
 
     def redo_bar_lengths(self, length: int) -> list[Bar]:
-        """Given a length, set a new score with bars of the given length and appropriately 
+        """Given a length, set a new score with bars of the given length and appropriately
         added rests"""
 
-        new_score = Project.resort_chord_list(self.chords(), length)
+        self.score = Project.resort_chord_list(self.chords(), length)
 
         # If the last bar needs to be lengthened with rests
-        last_bar = new_score[-1]
-        if last_bar.total_length() < length:
-            new_chord = Chord(-1, length - last_bar.total_length(), 0)
-            rests_to_add = new_chord.split_chord()
-            last_bar.chords = last_bar.chords + rests_to_add
-
-        self.score = new_score
+        self.trailing_rests(self.beats)
 
     @staticmethod
     def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
@@ -178,6 +173,8 @@ class Project:
 
             chord_list.pop(0)
 
+        new_score[0].y = 15
+
         return new_score
 
     @staticmethod
@@ -185,8 +182,41 @@ class Project:
         """Calculate the total length of the given list of chords"""
         return sum([chord.length for chord in chord_list])
 
-
     def redo_all_ys(self) -> None:
         """Redo y values of all Bars in the Project"""
-        for _bar in self.score:
+        self.score[0].y = 15
+        idx = 0
+        for idx in range(len(self.score)):
+            _bar = self.score[idx]
+            if idx > 0:
+                if _bar.y != self.score[idx - 1].endy:
+                    _bar.shift_bar(self.score[idx - 1].endy - _bar.y)
             _bar.redo_y()
+
+    def remove_chords(self, chord: Chord, space: float) -> None:
+        """Removes chords from .score that sum to the given length"""
+
+        chord_list = self.chords()
+        idx = chord_list.index(chord)
+        while space > 0 and idx < len(chord_list):
+            chord = chord_list[idx]
+
+            if chord.length > space:
+                duplicate = chord.duplicate_chord()
+                duplicate.length = chord.length - space
+                chord_list[idx:idx] = duplicate.split_chord()
+
+            space -= chord.length
+            chord_list.remove(chord)
+
+        self.score = Project.resort_chord_list(chord_list, self.beats)
+        self.trailing_rests(self.beats)
+
+    def trailing_rests(self, beats: int) -> None:
+        """Add trailing rests to the end of the score"""
+
+        last_bar = self.score[-1]
+        if last_bar.total_length() < beats:
+            new_chord = Chord(-1, beats - last_bar.total_length(), 0)
+            rests_to_add = new_chord.split_chord()
+            last_bar.chords = last_bar.chords + rests_to_add

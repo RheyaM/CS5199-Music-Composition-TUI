@@ -113,7 +113,7 @@ class Chord:
         return True
 
     def split_chord(self) -> list[Chord]:
-        """Split a chord into valid note lengths"""
+        """Split a chord into chords of valid length"""
         chords = []
         length = self.length
 
