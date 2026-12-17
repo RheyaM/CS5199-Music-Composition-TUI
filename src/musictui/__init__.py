@@ -140,7 +140,7 @@ def main_program(stdscr: curses.window) -> None:
                 if Playback.check_audio():
                     Playback.stop_audio()
                 else:
-                    Playback.create_audio(proj, current_bar, file)
+                    Playback.create_audio(proj, file, current_bar)
                 change_made = False
 
             case "z" | "Z":
@@ -165,6 +165,9 @@ def main_program(stdscr: curses.window) -> None:
 
             case "v":
                 paste(proj, clipboard)
+
+            case "j":
+                Representation.score_to_xml_or_midi(proj, file, "musicxml")
 
             case "h" | "H":
                 navigate_away_from(stave_pad)
@@ -254,6 +257,7 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
             proj.bpm = int(text)
 
         Draw.draw_beginning(proj, pads[0])
+
 
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
@@ -826,6 +830,7 @@ def redo_all_pads(score: list[Bar]) -> None:
 
     del pads[current_pad + 1 :]
 
+
 def change_length(proj: Project, input: int) -> None:
     """Change the current chord to the length corresponding to the integer input"""
     lengths = [4.0, 3.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.0625]
@@ -1067,7 +1072,7 @@ def transpose(proj: Project, direction: str, change: int) -> None:
     """Change the pitch of the current note"""
 
     # current_chord and current_note are not None
-    if current_note.pitch != -1:
+    if not current_chord.rest:
         if direction == "up":
             new_pitch = current_note.pitch - change
         else:
@@ -1080,11 +1085,10 @@ def transpose(proj: Project, direction: str, change: int) -> None:
         current_note.pitch = new_pitch
         current_chord.notes = sorted(current_chord.notes, key=lambda x: x.pitch)
 
-        # if previous note was tied, the tie should be deleted
-        if proj.delete_prev_tie(current_bar, current_chord):
+        # if current/previous note was tied, the tie should be deleted
+        if proj.delete_prev_tie(current_bar, current_chord) or current_chord.tie:
+            current_chord.tie = False
             Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
-        # TODO: if the transposed note is tied, the tied note should be transposed too
 
     Draw.draw_chord(pads[proj.score[current_bar].pad], current_chord, STAVE_HEIGHT)
 
@@ -1099,6 +1103,7 @@ def get_current_coords() -> list[int]:
 
 def remove_chords(proj: Project) -> Note:
     """Remove all chords in selected"""
+    return_note = current_note
     for bar_index, chord in selected:
         note = chord.replace_chord(-1)
         if chord == current_chord:
@@ -1118,13 +1123,14 @@ def remove_note(proj: Project, pad: curses.window) -> None:
         return
 
     if not current_chord.rest:
+        tied = current_chord.tie
         current_note = current_chord.remove_note(current_note)
 
         Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
         # If the note was tied to the previous one, it must be un-tied
         if current_chord.rest:
-            if proj.delete_prev_tie(current_bar, current_chord):
+            if proj.delete_prev_tie(current_bar, current_chord) or tied:
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
@@ -1134,7 +1140,6 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
 
     note_code = ord(note)
     lowercase_note = note.lower()
-    open("log.txt", "a").write(f"\nNote given to parse note: {lowercase_note}")
 
     std_pitch = Representation.NOTE_DICT[lowercase_note]
     x = proj.closest_note(std_pitch, STAVE_HEIGHT, current_bar, current_chord)

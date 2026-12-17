@@ -76,10 +76,10 @@ class Project:
             return True
         return False
 
-    def chords(self) -> list[Chord]:
+    def chords(self, bar_index: int = 0) -> list[Chord]:
         """Returns a list of all chords in the score without bars"""
         chord_list = []
-        for _bar in self.score:
+        for _bar in self.score[bar_index::]:
             chord_list.extend(_bar.chords)
 
         return chord_list
@@ -160,7 +160,8 @@ class Project:
                 chords_to_add = new_chord.split_chord()
 
                 for c in chords_to_add[:-2]:
-                    c.tie = True
+                    if not c.rest:
+                        c.tie = True
 
                 # TODO: is it possible for chord.length to be invalid? i.e. 1.5 length
                 chord.length -= remainder

@@ -2,7 +2,7 @@
 
 import re
 import os
-from music21 import stream, meter, tempo, articulations
+from music21 import stream, meter, tempo, articulations, note, instrument
 from music21 import note as note21
 from music21 import chord as chord21
 from music21 import key as key21
@@ -14,7 +14,6 @@ from .Exceptions import (
     NoLengthGivenException,
     InvalidStringFormat,
 )
-from .Playback import Playback
 
 
 class Representation:
@@ -33,6 +32,8 @@ class Representation:
     }
     PITCH_DICT = {v: k for k, v in NOTE_DICT.items()}
 
+    COORDS_TO_PITCH = {0: 0, 1: -2, 2: -4, 3: -5, 4: -7, 5: -9, 6: -10}
+
     KEY_TO_NOTES: dict[str, list[str]] = {
         "C Major": [],
         "G Major": ["f"],
@@ -49,6 +50,21 @@ class Representation:
     }
 
     STAVE_HEIGHT = 26
+
+    KEYS: dict[str, list[int]] = {
+        "C Major": [],
+        "G Major": [6],
+        "D Major": [6, 2],
+        "A Major": [6, 2, 5],
+        "E Major": [6, 2, 5, 1],
+        "B Major": [6, 2, 5, 1, 4],
+        "F# Major": [6, 2, 5, 1, 4, 0],
+        "Db Major": [3, 0, 4, 1, 5],
+        "Ab Major": [3, 0, 4, 1],
+        "Eb Major": [3, 0, 4],
+        "Bb Major": [3, 0],
+        "F Major": [3],
+    }
 
     current_length: float = 0
 
@@ -424,25 +440,38 @@ class Representation:
         return string + "}}"
 
     @staticmethod
-    def score_to_xml_or_midi(proj: Project, file: str, file_type: str) -> None:
+    def score_to_xml_or_midi(
+        proj: Project, file: str, file_type: str, bar_index: int = 0
+    ) -> str:
         """Export the score to Exports/ as a musicxml or MIDI file"""
-        s = Representation.score_to_stream(proj)
+        s = Representation.score_to_stream(proj, file_type, bar_index)
+        if file_type == "midi":
+            s = s.stripTies().flatten()
 
         if not os.path.isdir("./Exports"):
             os.makedirs("./Exports")
 
         file_name = file if file != "" else "Untitled"
 
-        musicxml_file = "Exports/" + file_name + ".xml"
-        s.write(file_type, fp=musicxml_file)
+        if bar_index > 0:
+            file_name += f"_Bar{bar_index + 1}"
+
+        suffix = ".midi" if file_type == "midi" else ".xml"
+        music_file = "Exports/" + file_name + suffix
+        s.write(file_type, fp=music_file)
+
+        return music_file
 
     @staticmethod
-    def score_to_stream(proj: Project) -> stream.Stream:
+    def score_to_stream(
+        proj: Project, file_type: str, bar_index: int = 0
+    ) -> stream.Stream:
         """Conversion from a Project object to an Stream object"""
-        chord_list = proj.chords()
+        chord_list = proj.chords(bar_index)
 
         s = stream.Stream()
         s.insert(0.0, meter.TimeSignature(str(proj.beats) + "/4"))
+        s.insert(0, instrument.ElectricPiano())
         split = proj.key.split(" ")
         s.insert(0.0, key21.Key(split[0], split[1].lower()))
         s.insert(0.0, tempo.MetronomeMark(proj.bpm))
@@ -450,7 +479,7 @@ class Representation:
         length = 0
 
         for chord in chord_list:
-            note_pitches = Playback.chord_to_pitches(chord, proj.key)
+            note_pitches = Representation.chord_to_pitches(chord, proj.key)
             if note_pitches is None:
                 n = note21.Rest(chord.length)
                 s.append(n)
@@ -460,15 +489,63 @@ class Representation:
             if chord.tie:
                 continue
 
-            standardised_list = [pitch + 69 for pitch in note_pitches]
-            c = chord21.Chord(standardised_list)
-            c.quarterLength = length
+            c = chord21.Chord()
 
-            if chord.accent:
-                c.articulations.append(articulations.Accent())
+            standardised_list = [pitch + 69 for pitch in note_pitches]
+            for pitch in standardised_list:
+                n = note.Note(pitch)
+
+                n.volume = 80
+                if chord.accent and file_type == "midi":
+                    n.volume = 120
+
+                c.add(n)
+
+            c.duration.quarterLength = length
             if chord.staccato:
                 c.articulations.append(articulations.Staccato())
+            if chord.accent:
+                c.articulations.append(articulations.Accent())
+
             s.append(c)
+            if chord.staccato and file_type == "midi":
+                c.duration.quarterLength = 0.0625
+                s.append(note21.Rest(length - 0.0625))
+
             length = 0
 
         return s
+
+    @staticmethod
+    def chord_to_pitches(chord: Chord, key: str) -> list[int] | None:
+        """Standardise all notes to linear scale including flats and sharps"""
+
+        xvalues = []
+        for note in chord.notes:
+            if note.pitch == -1:
+                return None
+
+            pitch = note.pitch - 11
+
+            to_multiply = pitch // 7
+            standardised = pitch - (to_multiply * 7)
+            dict_pitch = Representation.COORDS_TO_PITCH[standardised]
+
+            dict_pitch -= 12 * to_multiply
+            standardised = note.pitch - (7 * (note.pitch // 7))
+
+            if note.sharp():
+                dict_pitch += 1
+
+            elif note.flat():
+                dict_pitch -= 1
+
+            elif standardised in Representation.KEYS[key] and not note.natural():
+                if key[1] == "b" or key == "F Major":
+                    dict_pitch -= 1
+                else:
+                    dict_pitch += 1
+
+            xvalues.append(dict_pitch)
+
+        return xvalues

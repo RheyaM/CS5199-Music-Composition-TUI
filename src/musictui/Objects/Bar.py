@@ -103,7 +103,7 @@ class Bar:
 
         return new_chord
 
-    def total_length(self, from_chord:Chord | None = None) -> float:
+    def total_length(self, from_chord: Chord | None = None) -> float:
         """Calculate total length of all chords in the bar"""
         total: float = 0
 

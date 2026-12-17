@@ -74,9 +74,10 @@ class Draw:
     def draw_beginning(proj: Project, pad: curses.window) -> None:
         """Draw the beginning of the stave, including treble clef, time & key signatures"""
 
-        length = 15
+        length = 16
 
         pad.addstr(Draw.MIDDLE_C - 3, 0, "┎" + ("─" * length))
+        pad.addstr(Draw.MIDDLE_C - 4, 0, " " * length)
 
         for i in range(Draw.MIDDLE_C - 1, Draw.MIDDLE_C + 4, 2):
             pad.addstr(i, 0, "┠" + ("─" * length))
