@@ -59,10 +59,10 @@ class Bar:
 
             if chord.length == 4:
                 chord.y += 5
-                y += 11
+                y += 18
             elif chord.length == 3:
                 chord.y += 3
-                y = chord.y + 7
+                y = chord.y + 12
             elif chord.length == 2:
                 y += 7
 
@@ -103,11 +103,17 @@ class Bar:
 
         return new_chord
 
-    def total_length(self) -> float:
+    def total_length(self, from_chord:Chord | None = None) -> float:
         """Calculate total length of all chords in the bar"""
         total: float = 0
 
-        for chord in self.chords:
+        if from_chord is not None:
+            idx = self.chords.index(from_chord)
+            chord_list = self.chords[idx::]
+        else:
+            chord_list = self.chords
+
+        for chord in chord_list:
             total += chord.length
 
         return total

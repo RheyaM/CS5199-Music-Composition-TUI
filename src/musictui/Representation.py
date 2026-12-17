@@ -2,9 +2,6 @@
 
 import re
 import os
-from pathlib import Path
-from musicscore import Part, Score
-from musicscore import Chord as Musicscore_Chord
 from music21 import stream, meter, tempo, articulations
 from music21 import note as note21
 from music21 import chord as chord21
@@ -143,7 +140,6 @@ class Representation:
 
         bpm = bpm_match.group(1)
         notes = string[bpm_match.end(1) + 1 : :]
-        open("log.txt", "a").write(f"\nbpm: {notes}")
 
         beats_match = re.search("B:(\d)\s", string)
         if beats_match is None:
@@ -151,7 +147,6 @@ class Representation:
 
         beats = beats_match.group(1)
         notes = string[beats_match.end(1) + 1 : :]
-        open("log.txt", "a").write(f"\nbeats: {notes}")
 
         key_match = re.search("K:(.+)\s|", notes)
         if key_match is None:
@@ -160,7 +155,6 @@ class Representation:
         key = key_match.group(1)
         notes = notes[key_match.end(1) + 1 : :]
 
-        open("log.txt", "a").write(f"\nproject_attributes: {key_match.end(1)}")
         return [bpm, beats, key, notes]
 
     @staticmethod
@@ -177,7 +171,6 @@ class Representation:
         notes = notes.replace(" ", "")
 
         # While there are still bars to extract
-        open("log.txt", "a").write(f"\n{notes}")
         while len(notes) > 1:
             [_bar, notes] = Representation.extract_bar(notes, beats)
             score.append(_bar)
@@ -429,31 +422,6 @@ class Representation:
             string += chordstr + " "
 
         return string + "}}"
-
-    @staticmethod
-    def tries(proj: Project, file: str) -> None:
-        """Conversion from a Project object to an xml file. Creates .xml file"""
-        s = Score(title="MusicTUI Project")
-        p = s.add_child(Part("hw2", name="HW2"))
-
-        if not os.path.exists("Exports"):
-            os.makedirs("Exports")
-
-        chord_list = proj.chords()
-        for chord in chord_list:
-            note_pitches = Playback.chord_to_pitches(chord, proj.key)
-            if note_pitches is None:
-                p.add_chord(Musicscore_Chord(0, chord.length))
-            else:
-                standardised_list = [pitch + 69 for pitch in note_pitches]
-                p.add_chord(Musicscore_Chord(standardised_list, chord.length))
-
-        if not os.path.isdir("./Exports"):
-            os.makedirs("./Exports")
-
-        file_name = file if file != "" else "Untitled"
-        xml_path = Path("Exports/" + file_name).with_suffix(".xml")
-        s.export_xml(xml_path)
 
     @staticmethod
     def score_to_xml_or_midi(proj: Project, file: str, file_type: str) -> None:

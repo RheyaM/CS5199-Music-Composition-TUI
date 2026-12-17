@@ -1,6 +1,8 @@
 import curses
 import math
 from curses import panel
+from cursesmenu import CursesMenu
+from cursesmenu.items import MenuItem
 from .Exceptions import EndOfPad
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
@@ -540,3 +542,22 @@ class Draw:
                 win.addstr(int(split[0]), int(x), string)
 
         return wins, panels
+
+    @staticmethod
+    def create_menu() -> CursesMenu:
+        """Constructing the Project Setting parent menu"""
+        curses.nocbreak()
+
+        menu = CursesMenu("Project Settings")
+
+        menu.items.append(MenuItem("Save Project (s)", menu=menu))
+        menu.items.append(MenuItem("Save Project As (S)", menu=menu))
+        menu.items.append(MenuItem("Load Project", menu=menu))
+        menu.items.append(MenuItem("Change Time Signature", menu=menu))
+        menu.items.append(MenuItem("Change Key Signature", menu=menu))
+        menu.items.append(MenuItem("Change bpm", menu=menu))
+        menu.items.append(MenuItem("Export to PDF", menu=menu))
+        menu.items.append(MenuItem("Export to MusicXML", menu=menu))
+        menu.items.append(MenuItem("Export to MIDI", menu=menu))
+
+        return menu

@@ -1,8 +1,8 @@
 import curses
 import sys
+import os
 from curses import wrapper
 from cursesmenu import CursesMenu
-from cursesmenu.items import MenuItem
 from .Objects.Bar import Bar
 from .Representation import Representation
 from .Objects.Chord import Chord
@@ -18,8 +18,7 @@ from .Exceptions import (
     InvalidStringFormat,
 )
 
-# MIDDLE_C determines the x-coordinates of many features (rests, notes, treble clef, etc.)
-# This allows easier adjustment of fixed coordinates if the maximum size of the stave is changes
+# MIDDLE_C determines the x-coordinates of most features (rests, notes, treble clef, etc.)
 MIDDLE_C: int = 9
 
 ALL_NOTES: list[str] = ["c", "d", "e", "f", "g", "a", "b"]
@@ -70,7 +69,6 @@ def main_program(stdscr: curses.window) -> None:
     visible.append(0)
     navigate_to_note(get_current_pad(proj))
 
-    set_curses_modes(stdscr)
     # Draw.pop_up(stdscr)
 
     textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
@@ -82,6 +80,8 @@ def main_program(stdscr: curses.window) -> None:
     )
 
     while True:
+        stdscr.keypad(True)
+
         char: str = stdscr.getkey()
 
         open("keylog.txt", "a", encoding="utf-8").write("\n" + char)
@@ -109,7 +109,6 @@ def main_program(stdscr: curses.window) -> None:
             case "KEY_SLEFT":
                 shift(proj, "left")
                 change_made = False
-
 
             case "kDN5" | ",":
                 transpose(proj, "down", 1)
@@ -144,7 +143,6 @@ def main_program(stdscr: curses.window) -> None:
                     Playback.create_audio(proj, current_bar, file)
                 change_made = False
 
-
             case "z" | "Z":
                 proj = undo(proj)
                 change_made = False
@@ -160,10 +158,6 @@ def main_program(stdscr: curses.window) -> None:
 
             case "k" | "K":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
-                set_curses_modes(stdscr)
-
-            case "l":
-                [proj, file] = load(file, proj, stdscr)
                 set_curses_modes(stdscr)
 
             case "x" | "X":
@@ -198,7 +192,11 @@ def main_program(stdscr: curses.window) -> None:
                 if char.lower() in ALL_NOTES:
                     parse_note(proj, proj.get_bar(current_bar), stave_pad, char)
 
+                elif char.isdigit() and 0 < int(char) <= 8:
+                    change_length(proj, int(char))
+
                 elif len(char) > 1:
+                    open("log.txt", "a").write("\nA, Unknown char input: " + str(char))
                     continue
 
                 # CMMD - Left: return to the beginning of the score
@@ -214,7 +212,8 @@ def main_program(stdscr: curses.window) -> None:
                     shift_visible(proj.score, len(pads) - 1)
 
                 else:
-                    open("log.txt", "a").write("\nUnknown char input: " + str(char))
+                    open("log.txt", "a").write("\nB, Unknown char input: " + str(char))
+                    continue
 
         navigate_to_note(get_current_pad(proj))
 
@@ -255,7 +254,6 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
             proj.bpm = int(text)
 
         Draw.draw_beginning(proj, pads[0])
-
 
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
@@ -410,6 +408,7 @@ def set_curses_modes(stdscr: curses.window) -> None:
     curses.use_default_colors()
     curses.init_pair(1, curses.COLOR_WHITE, curses.COLOR_CYAN)
     curses.init_pair(2, curses.COLOR_WHITE, -1)
+    curses.init_pair(3, curses.COLOR_WHITE, curses.COLOR_MAGENTA)
 
     curses.curs_set(0)  # Setting the cursor to invisible
     curses.noecho()  # User input will not be printed onto the screen
@@ -442,18 +441,7 @@ def create_menu(
     ]
     time_signature_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
 
-    menu = CursesMenu("Project Settings")
-
-    menu.items.append(MenuItem("Save Project", menu=menu))
-    menu.items.append(MenuItem("Save Project As", menu=menu))
-    menu.items.append(MenuItem("Load Project", menu=menu))
-    menu.items.append(MenuItem("Change Time Signature", menu=menu))
-    menu.items.append(MenuItem("Change Key Signature", menu=menu))
-    menu.items.append(MenuItem("Change bpm", menu=menu))
-    menu.items.append(MenuItem("Export to PDF", menu=menu))
-    menu.items.append(MenuItem("Export to MusicXML", menu=menu))
-    menu.items.append(MenuItem("Export to MIDI", menu=menu))
-
+    menu = Draw.create_menu()
     time_selection = -1
     key_selection = -1
 
@@ -502,7 +490,6 @@ def create_menu(
             case 8:
                 menu.pause()
                 Representation.score_to_xml_or_midi(proj, file, "midi")
-
 
     new_beats = (
         None
@@ -839,6 +826,28 @@ def redo_all_pads(score: list[Bar]) -> None:
 
     del pads[current_pad + 1 :]
 
+def change_length(proj: Project, input: int) -> None:
+    """Change the current chord to the length corresponding to the integer input"""
+    lengths = [4.0, 3.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.0625]
+    current_length = current_chord.length
+    if input == 1:
+        new_length = 4.0
+    elif input == 2:
+        new_length = 3.0
+    else:
+        new_length = pow(2, (4 - input))
+
+    iterations = lengths.index(current_length) - lengths.index(new_length)
+    if iterations < 0:
+        for i in range(iterations * -1):
+            dec_length(proj.score)
+
+    elif iterations > 0:
+        for i in range(iterations):
+            inc_length(proj)
+
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
 
 def dec_length(score: list[Bar]) -> None:
     """Decrease the length of the current chord"""
@@ -950,7 +959,7 @@ def navigate_away_from(
 
 
 def navigate_to_note(
-    pad: curses.window, x: int | None = None, y: int | None = None
+    pad: curses.window, x: int | None = None, y: int | None = None, colour: int = 1
 ) -> None:
     """Highlight the current note"""
 
@@ -960,15 +969,15 @@ def navigate_to_note(
     if x is not None:
         if x != -1:
             if current_chord.length >= 2:
-                pad.chgat(x, y, 2, curses.color_pair(1))
+                pad.chgat(x, y, 2, curses.color_pair(colour))
             else:
-                pad.chgat(x, y, 1, curses.color_pair(1))
+                pad.chgat(x, y, 1, curses.color_pair(colour))
         else:
             if current_chord.length < 2:
                 for i in range(MIDDLE_C, MIDDLE_C + 4):
-                    pad.chgat(i, y, 1, curses.color_pair(1))
+                    pad.chgat(i, y, 1, curses.color_pair(colour))
             else:
-                pad.chgat(MIDDLE_C, y, 2, curses.color_pair(1))
+                pad.chgat(MIDDLE_C, y, 2, curses.color_pair(colour))
 
 
 def highlight_selected(proj: Project) -> None:
@@ -977,10 +986,10 @@ def highlight_selected(proj: Project) -> None:
     for bar_index, chord in selected:
         pad = pads[proj.get_pad_index(bar_index)]
         if chord.rest:
-            navigate_to_note(pad, -1, chord.y)
+            navigate_to_note(pad, -1, chord.y, 3)
         else:
             for note in chord.notes:
-                navigate_to_note(pad, note.pitch, chord.y)
+                navigate_to_note(pad, note.pitch, chord.y, 3)
 
 
 def reset_selected(proj: Project) -> None:
@@ -1087,6 +1096,7 @@ def get_current_coords() -> list[int]:
     x = current_note.pitch
     return [x, y]
 
+
 def remove_chords(proj: Project) -> Note:
     """Remove all chords in selected"""
     for bar_index, chord in selected:
@@ -1097,7 +1107,7 @@ def remove_chords(proj: Project) -> Note:
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
     return return_note
-        
+
 
 def remove_note(proj: Project, pad: curses.window) -> None:
     """Remove the current note from the current chord"""
@@ -1124,6 +1134,7 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
 
     note_code = ord(note)
     lowercase_note = note.lower()
+    open("log.txt", "a").write(f"\nNote given to parse note: {lowercase_note}")
 
     std_pitch = Representation.NOTE_DICT[lowercase_note]
     x = proj.closest_note(std_pitch, STAVE_HEIGHT, current_bar, current_chord)
