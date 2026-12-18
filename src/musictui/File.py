@@ -26,6 +26,9 @@ class File:
         if text == "":
             return None, file
 
+        if text[-4::] != ".txt":
+            text = text + ".txt"
+
         with open("Masterpieces/" + text, "r", encoding="utf-8") as myfile:
             string = myfile.read().replace("\n", "")
         myfile.close()

@@ -33,7 +33,7 @@ current_note: Note  # Note object
 # For each change to the score, store the string representation
 # and the current bar, chord and note
 prev_stack: list[tuple[str, int, int, int]] = [
-    ("BPM:120_B:4_K:C Major_|r1rrr|rrrr|", 0, 0, 0)
+    ("BPM:120 B:4 K:C Major |r1rrr|rrrr|", 0, 0, 0)
 ]
 
 # stave_height - to determine how many octaves we can use
@@ -73,7 +73,8 @@ def main_program(stdscr: curses.window) -> None:
 
     textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
     hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
-    stave_pad.refresh(3, 0, 0, 0, 14, stdscr_width - 2)
+    stave_pad.refresh(3, 0, 1, 0, 14, stdscr_width - 2)
+
 
     open("keylog.txt", "a", encoding="utf-8").write(
         "\n#####################################"
@@ -124,6 +125,9 @@ def main_program(stdscr: curses.window) -> None:
 
             case "#" | "-" | "n" | "!" | ">":
                 toggle_note_attribute(stave_pad, char)
+
+            case "l":
+                proj, file = load(file, proj, stdscr)
 
             case "t" | "T":
                 add_tie(proj)
@@ -200,6 +204,7 @@ def main_program(stdscr: curses.window) -> None:
 
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nA, Unknown char input: " + str(char))
+                    change_made = False
                     continue
 
                 # CMMD - Left: return to the beginning of the score
@@ -216,6 +221,7 @@ def main_program(stdscr: curses.window) -> None:
 
                 else:
                     open("log.txt", "a").write("\nB, Unknown char input: " + str(char))
+                    change_made = False
                     continue
 
         navigate_to_note(get_current_pad(proj))
@@ -235,6 +241,9 @@ def main_program(stdscr: curses.window) -> None:
         textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
 
         hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
+
+        stdscr.addstr(0, 0, file.replace(".txt", ""))
+        stdscr.refresh()
 
         refresh_visible_pads(proj.score, stdscr)
         stave_pad = get_current_pad(proj)
@@ -584,6 +593,8 @@ def set_up_tui(proj: Project, stdscr: curses.window) -> None:
 
     stdscr.clear()
 
+    stdscr.addstr(0, 0, "Untitled Project")
+
     # Creating and adding the first stave pad to the screen
     stave_pad: curses.window = curses.newpad(26, 300)
 
@@ -644,8 +655,7 @@ def get_pad_height(score: list[Bar], pad_index: int) -> int:
 
 def refresh_visible_pads(score: list[Bar], stdscr: curses.window) -> None:
     """Refreshing pads based on visible pads"""
-
-    x: int = 0
+    x: int = 1
 
     if len(visible) > len(pads):
         del visible[len(pads) :]
@@ -923,26 +933,43 @@ def get_current_pad(proj: Project) -> curses.window:
 
 def add_tie(proj: Project) -> None:
     """Tie the current chord to the next, providing they have the same pitches"""
+    if selected:
+        to_tie = selected
+    else:
+        to_tie = [(current_bar, current_chord)]
 
-    [prev_bar, prev_chord] = proj.move_right(current_bar, current_chord)
-    if prev_chord is not None and not prev_chord.rest:
-        if current_chord.identical(prev_chord):
-            current_chord.toggle_tie()
-            if prev_bar is not None:
-                Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
+    for [_bar, chord] in to_tie:
+        [prev_bar, prev_chord] = proj.move_right(_bar, chord)
+        if prev_chord is not None and not prev_chord.rest:
+            if chord.identical(prev_chord):
+                chord.toggle_tie()
+                if prev_bar is not None:
+                    Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
 
 
 def toggle_note_attribute(pad: curses.window, attr: str) -> None:
     """Toggle the note attributes"""
+    chords_to_toggle = {current_chord}
+    notes_to_toggle = {current_note}
+
+    if selected:
+        for c in [s[1] for s in selected]:
+            notes_to_toggle.update(c.notes)
+            chords_to_toggle.add(c)
+
     match attr:
         case "#" | "-" | "n":
-            current_note.toggle_attribute(attr)
+            for note in notes_to_toggle:
+                note.toggle_attribute(attr)
         case ">":
-            current_chord.toggle_accent()
+            for chord in chords_to_toggle:
+                chord.toggle_accent()
         case "!":
-            current_chord.toggle_staccato()
+            for chord in chords_to_toggle:
+                chord.toggle_staccato()
 
-    Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
+    for chord in chords_to_toggle:
+        Draw.draw_chord(pad, chord, STAVE_HEIGHT)
 
 
 def navigate_away_from(
