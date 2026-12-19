@@ -161,6 +161,7 @@ def main_program(stdscr: curses.window) -> None:
 
             case "k" | "K":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
+                # stdscr.clear()
                 set_curses_modes(stdscr)
 
             case "x" | "X":
@@ -240,11 +241,11 @@ def main_program(stdscr: curses.window) -> None:
         textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
 
         hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
-
-        stdscr.addstr(0, 0, file.replace(".txt", ""))
+        stdscr.addstr(0, 0, file.replace(".txt", "") if file != "" else "Untitled Project")
         stdscr.refresh()
 
         refresh_visible_pads(proj.score, stdscr)
+        
         stave_pad = get_current_pad(proj)
 
 
@@ -270,6 +271,7 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
 def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]:
     """Load a project and redraw the score"""
     stdscr.clear()
+
     for pad in pads:
         pad.clear()
 
@@ -515,6 +517,9 @@ def create_menu(
     if new_key is not None:
         change_key(proj, new_key)
 
+    menu.clear_screen()
+    menu.exit(0)
+
     return proj, file
 
 
@@ -598,6 +603,7 @@ def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     stave_pad: curses.window = curses.newpad(26, 300)
 
     stdscr.refresh()
+
     pads.append(stave_pad)
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
@@ -1167,7 +1173,7 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
     lowercase_note = note.lower()
 
     std_pitch = Representation.NOTE_DICT[lowercase_note]
-    x = proj.closest_note(std_pitch, current_bar, current_chord)
+    x = proj.closest_note(std_pitch, STAVE_HEIGHT, current_bar, current_chord)
 
     if x is None:
         return

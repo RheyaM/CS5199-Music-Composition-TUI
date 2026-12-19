@@ -85,7 +85,7 @@ class Project:
         return chord_list
 
     def closest_note(
-        self, std_pitch: int, STAVE_HEIGHT: int, current_bar: int, current_chord: Chord
+        self, std_pitch: int, stave_height: int, current_bar: int, current_chord: Chord
     ) -> int | None:
         """Given a note, determines the smartest pitch considering existing or previous notes"""
 
@@ -96,7 +96,7 @@ class Project:
             [prev_bar, prev_chord] = self.move_left(current_bar, current_chord)
             high = (
                 13
-                if (prev_bar is None or prev_chord.rest)
+                if (prev_bar is None or prev_chord is None or prev_chord.rest)
                 else prev_chord.notes[0].pitch
             )
 
@@ -109,23 +109,23 @@ class Project:
         note_pitches = [note.pitch for note in current_chord.notes]
 
         # If the ideal pitch is not already on the stave
-        if std_pitch not in note_pitches and 2 <= std_pitch <= STAVE_HEIGHT - 2:
+        if std_pitch not in note_pitches and 2 <= std_pitch <= stave_height - 2:
             return std_pitch
 
         # Otherwise, determine the next best pitch
         upper, lower = std_pitch, std_pitch
-        while upper >= 2 or lower <= STAVE_HEIGHT - 2:
+        while upper >= 2 or lower <= stave_height - 2:
             upper += -7
             lower += 7
 
             if upper >= 2 and upper not in note_pitches:
                 return upper
 
-            if lower <= STAVE_HEIGHT - 2 and lower not in note_pitches:
+            if lower <= stave_height - 2 and lower not in note_pitches:
                 return lower
         return None
 
-    def redo_bar_lengths(self, length: int) -> list[Bar]:
+    def redo_bar_lengths(self, length: int) -> None:
         """Given a length, set a new score with bars of the given length and appropriately
         added rests"""
 
@@ -187,8 +187,8 @@ class Project:
         """Redo y values of all Bars in the Project"""
         self.score[0].y = 15
         idx = 0
-        for idx in range(len(self.score)):
-            _bar = self.score[idx]
+
+        for idx, _bar in enumerate(self.score):
             if idx > 0:
                 if _bar.y != self.score[idx - 1].endy:
                     _bar.shift_bar(self.score[idx - 1].endy - _bar.y)

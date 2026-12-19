@@ -451,7 +451,7 @@ class Representation:
         if not os.path.isdir("./Exports"):
             os.makedirs("./Exports")
 
-        file_name = file if file != "" else "Untitled"
+        file_name = file.replace(".txt", "") if file != "" else "Untitled"
 
         if bar_index > 0:
             file_name += f"_Bar{bar_index + 1}"
