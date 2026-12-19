@@ -70,6 +70,7 @@ def main_program(stdscr: curses.window) -> None:
     navigate_to_note(get_current_pad(proj))
 
     # Draw.pop_up(stdscr)
+    player = None
 
     textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
     hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
@@ -140,11 +141,11 @@ def main_program(stdscr: curses.window) -> None:
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "p" | "P":
-                if Playback.check_audio():
-                    Playback.stop_audio()
+                if Playback.stop_audio(player):
+                    player = None
                 else:
-                    Playback.play_audio(proj, current_bar)
-                change_made = False
+                    player = Playback.play_audio(proj, current_bar)
+                continue
 
             case "z" | "Z":
                 proj = undo(proj)
