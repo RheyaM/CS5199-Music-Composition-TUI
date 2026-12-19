@@ -189,10 +189,11 @@ class Draw:
     def draw_tie(pad: curses.window, chord: Chord | None, cont_x: int | None) -> None:
         """Draw a tie from the current chord to the next"""
 
-        if chord is None:
+
+        if cont_x is not None:
             y = 0
             x = cont_x
-        else:
+        elif chord is not None:
             y = chord.y
             x = (
                 Draw.determine_furthest_dist([note.pitch for note in chord.notes])
@@ -442,11 +443,11 @@ class Draw:
         exception_win.erase()
 
     @staticmethod
-    def check_for_width(string: str, width: int) -> int:
+    def check_for_width(string: str, width: int) -> str:
         """If a coordinate takes width into account, return the calculated integer"""
         if string[0] == "w":
-            return width - int(string[1::])
-        return int(string)
+            return str(width - int(string[1::]))
+        return string
 
     @staticmethod
     def pop_up(stdscr: curses.window) -> None:

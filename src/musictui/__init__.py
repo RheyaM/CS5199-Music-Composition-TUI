@@ -75,7 +75,6 @@ def main_program(stdscr: curses.window) -> None:
     hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
     stave_pad.refresh(3, 0, 1, 0, 14, stdscr_width - 2)
 
-
     open("keylog.txt", "a", encoding="utf-8").write(
         "\n#####################################"
     )
@@ -144,7 +143,7 @@ def main_program(stdscr: curses.window) -> None:
                 if Playback.check_audio():
                     Playback.stop_audio()
                 else:
-                    Playback.create_audio(proj, file, current_bar)
+                    Playback.play_audio(proj, current_bar)
                 change_made = False
 
             case "z" | "Z":
@@ -772,12 +771,12 @@ def shift(proj: Project, direction: str) -> None:
             selected.append((current_bar, current_chord))
         if direction == "right":
             bar_index, chord = proj.move_right(selected[-1][0], selected[-1][1])
-            if bar_index is None:
+            if bar_index is None or chord is None:
                 return
             selected.append((bar_index, chord))
         else:
             bar_index, chord = proj.move_left(selected[0][0], selected[0][-1])
-            if bar_index is None:
+            if bar_index is None or chord is None:
                 return
             selected.insert(0, (bar_index, chord))
         highlight_selected(proj)
@@ -914,7 +913,7 @@ def inc_length(proj: Project) -> None:
 
     if current_chord.length in (2, 3, 4):
         current_chord.length += 1
-        length = 1
+        length = 1.0
 
     else:
         length = current_chord.length
@@ -976,7 +975,7 @@ def navigate_away_from(
     pad: curses.window, x: int | None = None, y: int | None = None
 ) -> None:
     """Remove highlight from current note"""
-    if y is None:
+    if y is None or x is None:
         [x, y] = get_current_coords()
 
     if x == -1 or x is None:
@@ -995,21 +994,20 @@ def navigate_to_note(
 ) -> None:
     """Highlight the current note"""
 
-    if x is None and y is None:
+    if x is None or y is None:
         [x, y] = get_current_coords()
 
-    if x is not None:
-        if x != -1:
-            if current_chord.length >= 2:
-                pad.chgat(x, y, 2, curses.color_pair(colour))
-            else:
-                pad.chgat(x, y, 1, curses.color_pair(colour))
+    if x != -1:
+        if current_chord.length >= 2:
+            pad.chgat(x, y, 2, curses.color_pair(colour))
         else:
-            if current_chord.length < 2:
-                for i in range(MIDDLE_C, MIDDLE_C + 4):
-                    pad.chgat(i, y, 1, curses.color_pair(colour))
-            else:
-                pad.chgat(MIDDLE_C, y, 2, curses.color_pair(colour))
+            pad.chgat(x, y, 1, curses.color_pair(colour))
+    else:
+        if current_chord.length < 2:
+            for i in range(MIDDLE_C, MIDDLE_C + 4):
+                pad.chgat(i, y, 1, curses.color_pair(colour))
+        else:
+            pad.chgat(MIDDLE_C, y, 2, curses.color_pair(colour))
 
 
 def highlight_selected(proj: Project) -> None:
@@ -1169,7 +1167,7 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
     lowercase_note = note.lower()
 
     std_pitch = Representation.NOTE_DICT[lowercase_note]
-    x = proj.closest_note(std_pitch, STAVE_HEIGHT, current_bar, current_chord)
+    x = proj.closest_note(std_pitch, current_bar, current_chord)
 
     if x is None:
         return

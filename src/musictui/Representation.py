@@ -469,20 +469,20 @@ class Representation:
         """Conversion from a Project object to an Stream object"""
         chord_list = proj.chords(bar_index)
 
-        s = stream.Stream()
+        s: stream.Stream = stream.Stream()
         s.insert(0.0, meter.TimeSignature(str(proj.beats) + "/4"))
         s.insert(0, instrument.ElectricPiano())
         split = proj.key.split(" ")
         s.insert(0.0, key21.Key(split[0], split[1].lower()))
         s.insert(0.0, tempo.MetronomeMark(proj.bpm))
 
-        length = 0
+        length = 0.0
 
         for chord in chord_list:
             note_pitches = Representation.chord_to_pitches(chord, proj.key)
             if note_pitches is None:
-                n = note21.Rest(chord.length)
-                s.append(n)
+                r = note21.Rest(chord.length)
+                s.append(r)
                 continue
 
             length += chord.length
