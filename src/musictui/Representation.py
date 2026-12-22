@@ -2,12 +2,14 @@
 
 import re
 import os
-from music21 import stream, meter, tempo, articulations, note, instrument
+from music21 import stream, meter, tempo, articulations, instrument, converter, clef
 from music21 import note as note21
+from music21 import bar as bar21
 from music21 import chord as chord21
 from music21 import key as key21
 from .Objects.Bar import Bar
 from .Objects.Chord import Chord
+from .Objects.Note import Note
 from .Objects.Project import Project
 from .Exceptions import (
     InvalidCharException,
@@ -493,7 +495,7 @@ class Representation:
 
             standardised_list = [pitch + 69 for pitch in note_pitches]
             for pitch in standardised_list:
-                n = note.Note(pitch)
+                n = note21.Note(pitch)
 
                 n.volume = 80
                 if chord.accent and file_type == "midi":
@@ -549,3 +551,76 @@ class Representation:
             xvalues.append(dict_pitch)
 
         return xvalues
+
+    @staticmethod
+    def xml_to_proj(file_name: str) -> Project:
+        """Given a file name, parse the musicxml file and produce a project"""
+
+        part = converter.parse(file_name)
+
+        proj = Project()
+
+        chord_list = []
+
+        for measure in part[1][1::]:
+            for obj in measure:
+
+                if isinstance(obj, tempo.MetronomeMark):
+                    proj.bpm = int(obj.getQuarterBPM())
+                    continue
+                elif isinstance(obj, key21.Key):
+                    proj.key = str(obj.tonic) + " " + obj.type.capitalize()
+                    continue
+                elif isinstance(obj, meter.TimeSignature):
+                    proj.beats = int(obj.ratioString[0])
+                    continue
+
+                elif isinstance(obj, bar21.Barline) or isinstance(obj, clef.TrebleClef):
+                    continue
+
+                chord = Chord(-1, 1, 0)
+                chord_list.append(chord)
+
+                if isinstance(obj, note21.Note):
+                    Representation.add_note_object(obj, chord)
+
+                elif isinstance(obj, chord21.Chord):
+
+                    for n in obj.notes:
+                        Representation.add_note_object(n, chord)
+
+                if obj.tie:
+                    chord.tie = True
+
+                chord.length = float(obj.quarterLength)
+                for articulation in obj.articulations:
+                    if isinstance(articulation, articulations.Staccato):
+                        chord.staccato = True
+                    if isinstance(articulation, articulations.Accent):
+                        chord.accent = True
+
+        proj.score = Project.resort_chord_list(chord_list, proj.beats)
+        proj.trailing_rests(proj.beats)
+
+        proj.redo_all_ys()
+
+        return proj
+
+
+    @staticmethod
+    def add_note_object(obj: note21.Note, chord: Chord) -> Note:
+        """Given a note21 object and a Chord, add the note to the chord"""
+        note_name = obj.name
+        pitch = Representation.NOTE_DICT[note_name[0].lower()]
+
+        change = -1 if obj.octave > 4 else 1
+
+        for i in range(abs(int(obj.octave) - 4)):
+            pitch += (7 * change)
+
+        note = chord.add_note(pitch)
+
+        if note_name[-1] in ["-", "#"]:
+            note.attribute = note_name[-1]
+
+        return note

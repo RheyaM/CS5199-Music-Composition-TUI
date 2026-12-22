@@ -171,9 +171,6 @@ def main_program(stdscr: curses.window) -> None:
             case "v":
                 paste(proj, clipboard)
 
-            case "j":
-                Representation.score_to_xml_or_midi(proj, file, "musicxml")
-
             case "h" | "H":
                 navigate_away_from(stave_pad)
                 refresh_visible_pads(proj.score, stdscr)

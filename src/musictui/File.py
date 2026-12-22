@@ -2,6 +2,7 @@ import os
 import curses
 import subprocess
 from curses.textpad import Textbox, rectangle
+from pathlib import Path
 import lilypond
 from .Objects.Project import Project
 from .Representation import Representation
@@ -23,21 +24,39 @@ class File:
 
         text = File.create_textbox(stdscr_height, stdscr)
 
+        proj = None
+
         if text == "":
-            return None, file
+            return proj, file
 
-        if text[-4::] != ".txt":
-            text = text + ".txt"
+        path = File.find_file(text)
+        if path.suffix == ".txt":
+            with open(path, "r", encoding="utf-8") as myfile:
+                string = myfile.read().replace("\n", "")
+            myfile.close()
 
-        with open("Masterpieces/" + text, "r", encoding="utf-8") as myfile:
-            string = myfile.read().replace("\n", "")
-        myfile.close()
+            proj = Representation.string_to_proj(string)
 
-        proj = Representation.string_to_proj(string)
+        elif path.suffix == ".xml":
+            proj = Representation.xml_to_proj(str(path))
 
-        file = text  # Will include .txt
+        file = text
 
         return proj, file
+
+    @staticmethod
+    def find_file(file_path: str) -> Path:
+        """Search for the given file path in Masterpieces and Exports. Returns a valid Path"""
+        attempts = [file_path, "Masterpieces/" + file_path, 
+                   "Masterpieces/" + file_path + ".txt", file_path + ".txt", 
+                   file_path + ".xml", "Exports/" + file_path + ".xml", "Exports/" + file_path]
+
+        for attempt in attempts:
+            a = Path(attempt)
+            if a.exists():
+                return a
+
+        raise FileNotFoundError
 
     @staticmethod
     def create_textbox(stdscr_height: int, stdscr: curses.window) -> str:

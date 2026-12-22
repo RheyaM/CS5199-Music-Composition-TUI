@@ -132,7 +132,7 @@ class Project:
         self.score = Project.resort_chord_list(self.chords(), length)
 
         # If the last bar needs to be lengthened with rests
-        self.trailing_rests(self.beats)
+        self.trailing_rests(length)
 
     @staticmethod
     def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
