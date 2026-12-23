@@ -564,7 +564,6 @@ class Representation:
 
         for measure in part[1][1::]:
             for obj in measure:
-
                 if isinstance(obj, tempo.MetronomeMark):
                     proj.bpm = int(obj.getQuarterBPM())
                     continue
@@ -585,7 +584,6 @@ class Representation:
                     Representation.add_note_object(obj, chord)
 
                 elif isinstance(obj, chord21.Chord):
-
                     for n in obj.notes:
                         Representation.add_note_object(n, chord)
 
@@ -606,7 +604,6 @@ class Representation:
 
         return proj
 
-
     @staticmethod
     def add_note_object(obj: note21.Note, chord: Chord) -> Note:
         """Given a note21 object and a Chord, add the note to the chord"""
@@ -616,7 +613,7 @@ class Representation:
         change = -1 if obj.octave > 4 else 1
 
         for i in range(abs(int(obj.octave) - 4)):
-            pitch += (7 * change)
+            pitch += 7 * change
 
         note = chord.add_note(pitch)
 

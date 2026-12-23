@@ -142,7 +142,9 @@ class Chord:
 
         return chords
 
-    def transpose(self, direction: str, change: int, note: Note, stave_height: int) -> None:
+    def transpose(
+        self, direction: str, change: int, note: Note, stave_height: int
+    ) -> None:
         """Transpose the given note by the given change"""
 
         if not self.rest:
@@ -150,7 +152,7 @@ class Chord:
                 new_pitch = note.pitch - change
             else:
                 new_pitch = note.pitch + change
-    
+
             # If new pitch is outside valid stave height
             if new_pitch < 2 or new_pitch >= stave_height - 2:
                 return

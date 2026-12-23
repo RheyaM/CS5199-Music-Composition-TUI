@@ -1,6 +1,5 @@
 import curses
 import sys
-import os
 from curses import wrapper
 from cursesmenu import CursesMenu
 from .Objects.Bar import Bar
@@ -49,6 +48,7 @@ def main_program(stdscr: curses.window) -> None:
     """Main program including main match-case while loop"""
     global stdscr_width
     global stdscr_height
+    global current_bar
 
     stdscr_height, stdscr_width = stdscr.getmaxyx()
 
@@ -133,11 +133,14 @@ def main_program(stdscr: curses.window) -> None:
                 add_tie(proj)
 
             case "[":
-                dec_length(proj.score)
+                current_bar = increment_lengths(proj, "dec")
+                open("log.txt", "a").write(f"\ncurrent_bar: {current_bar}")
                 Draw.draw_bars_from(proj, pads, max(current_bar - 1, 0), STAVE_HEIGHT)
 
             case "]":
-                inc_length(proj)
+                current_bar = increment_lengths(proj, "inc")
+                open("log.txt", "a").write(f"\ncurrent_bar: {current_bar}")
+
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "p" | "P":
@@ -197,7 +200,7 @@ def main_program(stdscr: curses.window) -> None:
                     parse_note(proj, proj.get_bar(current_bar), stave_pad, char)
 
                 elif char.isdigit() and 0 < int(char) <= 8:
-                    change_length(proj, int(char))
+                    current_bar = change_lengths(proj, int(char))
 
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nUnknown char input: " + str(char))
@@ -221,6 +224,7 @@ def main_program(stdscr: curses.window) -> None:
                     change_made = False
                     continue
 
+        highlight_selected(proj)
         navigate_to_note(get_current_pad(proj))
 
         if check_terminal_size():
@@ -228,6 +232,7 @@ def main_program(stdscr: curses.window) -> None:
 
         # if a change was made to the score, the prev_stack should be updated
         if change_made:
+            open("log.txt", "a").write(f"\ncurrent_bar: {current_bar}")
             current_chords = proj.get_bar(current_bar).chords
             change_to_score(current_chords, Representation.score_to_string(proj))
 
@@ -238,7 +243,9 @@ def main_program(stdscr: curses.window) -> None:
         textbox.refresh(0, 0, stdscr_height - 6, 0, stdscr_height - 4, stdscr_width - 2)
 
         hints.refresh(0, 0, stdscr_height - 3, 0, stdscr_height - 1, stdscr_width - 2)
-        stdscr.addstr(0, 0, file.replace(".txt", "") if file != "" else "Untitled Project")
+        stdscr.addstr(
+            0, 0, file.replace(".txt", "") if file != "" else "Untitled Project"
+        )
         stdscr.refresh()
 
         refresh_visible_pads(proj.score, stdscr)
@@ -555,6 +562,7 @@ def change_key(proj: Project, new_key: str) -> None:
 
 def undo(proj: Project) -> Project:
     """Revert to the previous state, including current bar, chord and note"""
+    reset_selected(proj)
 
     if len(prev_stack) == 1:
         return proj
@@ -737,7 +745,7 @@ def paste(proj: Project, clipboard: list[Chord]) -> None:
     idx = proj.score[current_bar].chords.index(current_chord)
     proj.score[current_bar].chords[idx:idx] = clipboard
 
-    to_delete_chord = proj.score[current_bar].chords[idx + len(clipboard)]
+    to_delete_chord = proj.score[current_bar].chords[idx + len(clipboard) - 1]
 
     # Remove chords from chord_list until the space requirements are satisfied
     proj.remove_chords(to_delete_chord, total_length)
@@ -850,89 +858,117 @@ def redo_all_pads(score: list[Bar]) -> None:
     del pads[current_pad + 1 :]
 
 
-def change_length(proj: Project, input: int) -> None:
-    """Change the current chord to the length corresponding to the integer input"""
-    lengths = [4.0, 3.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.0625]
-    current_length = current_chord.length
-    if input == 1:
-        new_length = 4.0
-    elif input == 2:
-        new_length = 3.0
+# def change_length(proj: Project, input: int) -> None:
+#     """Change the current chord to the length corresponding to the integer input"""
+#     lengths = [4.0, 3.0, 2.0, 1.0, 0.5, 0.25, 0.125, 0.0625]
+#     current_length = current_chord.length
+#     if input == 1:
+#         new_length = 4.0
+#     elif input == 2:
+#         new_length = 3.0
+#     else:
+#         new_length = pow(2, (4 - input))
+
+#     iterations = lengths.index(current_length) - lengths.index(new_length)
+#     if iterations < 0:
+#         for i in range(iterations * -1):
+#             dec_length(proj, proj.score)
+
+#     elif iterations > 0:
+#         for i in range(iterations):
+#             inc_length(proj)
+
+#     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+# If [ or ] used
+def increment_lengths(proj: Project, change: str) -> int:
+    """Change the length of all selected notes. Returns the index of the new current bar"""
+    open("log.txt", "a").write(f"\nselected:{selected}")
+
+    if not selected:
+        to_change = [(current_bar, current_chord)]
     else:
-        new_length = pow(2, (4 - input))
+        to_change = selected.copy()
 
-    iterations = lengths.index(current_length) - lengths.index(new_length)
-    if iterations < 0:
-        for i in range(iterations * -1):
-            dec_length(proj.score)
-
-    elif iterations > 0:
-        for i in range(iterations):
-            inc_length(proj)
-
-    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
-
-def dec_length(score: list[Bar]) -> None:
-    """Decrease the length of the current chord"""
-    if current_chord.tie:
-        return
-
-    if current_chord.length <= 0.0625:
-        return
-
-    _bar = score[current_bar]
-
-    # current_chord remains halved chord, rather than newly created chord
-    created_chord = _bar.half_chord(current_chord)
-
-    # get the next chord in the bar
-    next_chord = score[current_bar].get_next_chord(created_chord)
-
-    # If the next chord is not far enough from the newly created chord, shift it along
-    if next_chord and (next_chord.y < created_chord.y + 4):
-        score[current_bar].redo_y()
-
-    # If its the last chord and overtook the end of the bar
-    if created_chord.y + 5 > score[current_bar].endy:
-        score[current_bar].redo_y()
-
-    redo_all_pads(score)
-    shift_visible(score, score[current_bar].pad)
-
-
-def inc_length(proj: Project) -> None:
-    """Increase the length of the current chord"""
-    score = proj.score
-
-    # If it will form a tie, the length shouldn't change
-    index = score[current_bar].chords.index(current_chord)
-
-    # When chords are tied, any change to length should be done to the last chord
-    if current_chord.tie:
-        return
-
-    # Rests do not form ties
-    if index == len(score[current_bar].chords) - 1 and current_chord.rest:
-        return
-
-    next_chord = proj.move_right(current_bar, current_chord)[1]
+    length = 0
+    next_chord = proj.move_right(to_change[-1][0], to_change[-1][1])[1]
     if next_chord is None:
         next_chord = proj.create_new_bar().chords[0]
-        redo_all_pads(score)
 
-    if current_chord.length in (2, 3, 4):
-        current_chord.length += 1
-        length = 1.0
+    for sel in to_change:
+        _bar, chord = sel
+        if chord.tie:
+            continue
+        if change == "dec":
+            if chord.length <= 0.0625:
+                continue
+            proj.get_bar(_bar).half_chord(chord)
 
-    else:
-        length = current_chord.length
-        current_chord.length *= 2
+        else:
+            # Rests can increase in length, but should not form ties
+            index = proj.get_bar(_bar).chords.index(chord)
+            if index == len(proj.get_bar(_bar).chords) - 1 and chord.rest:
+                continue
+            if chord.length in (2, 3, 4):
+                chord.length += 1
+                length += 1.0
+            else:
+                length += chord.length
+                chord.length *= 2
 
-    proj.remove_chords(next_chord, length)
+    
+
+    proj.remove_chords(to_change[-1][1], length)
+
 
     proj.redo_all_ys()
     redo_all_pads(proj.score)
+
+    reset_selected(proj)
+    for idx, _bar in enumerate(proj.score):
+        if current_chord in _bar.chords:
+            return idx
+
+# If integers used to change length
+def change_lengths(proj: Project, inp: int) -> int:
+    """Change the current chord to the length corresponding to the integer input. 
+    Returns the new current bar"""
+    
+    if inp == 1:
+        new_length = 4.0
+    elif inp == 2:
+        new_length = 3.0
+    else:
+        new_length = pow(2, (4 - inp))
+
+    open("log.txt", "a").write(f"\nnew_length: {new_length}")
+
+    if selected:
+        to_change = selected
+    else:
+        to_change = [(current_bar, current_chord)]
+
+    total_length = 0.0
+    for _bar, chord in to_change:
+        total_length += new_length - chord.length
+        chord.length = new_length
+
+    next_chord = proj.move_right(to_change[-1][0], to_change[-1][1])[1]
+    if next_chord is None:
+        next_chord = proj.create_new_bar().chords[0]
+
+    proj.remove_chords(to_change[-1][1], total_length)
+    proj.redo_all_ys()
+    redo_all_pads(proj.score)
+
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+    reset_selected(proj)
+    for idx, _bar in enumerate(proj.score):
+        if current_chord in _bar.chords:
+            return idx
+
+    return current_bar
 
 
 def get_current_pad(proj: Project) -> curses.window:
@@ -1100,11 +1136,13 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
 
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
+
 def transpose_selected_notes(direction: str, change: int):
     """Transpose notes in selected"""
     for chord in [sel[1] for sel in selected]:
         for note in chord.notes:
             chord.transpose(direction, change, note, STAVE_HEIGHT)
+
 
 # TODO: deal with a note already being in that position
 def transpose(proj: Project, direction: str, change: int) -> None:

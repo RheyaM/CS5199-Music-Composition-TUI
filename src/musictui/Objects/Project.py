@@ -165,7 +165,8 @@ class Project:
 
                 # TODO: is it possible for chord.length to be invalid? i.e. 1.5 length
                 chord.length -= remainder
-                chord.tie = True
+                if not chord.rest:
+                    chord.tie = True
                 chord_list = chord_list[:1] + chords_to_add + chord_list[1:]
 
             # A bar that exceeded length will have the correct length by this point
@@ -195,20 +196,22 @@ class Project:
             _bar.redo_y()
 
     def remove_chords(self, chord: Chord, space: float) -> None:
-        """Removes chords from .score that sum to the given length"""
+        """Removes chords from .score that sum to the given length, starting from the chord after the given chord.
+        Returns the bar index of the given chord"""
 
         chord_list = self.chords()
-        idx = chord_list.index(chord)
-        while space > 0 and idx < len(chord_list):
-            chord = chord_list[idx]
+        idx = chord_list.index(chord) + 1
 
-            if chord.length > space:
-                duplicate = chord.duplicate_chord()
-                duplicate.length = chord.length - space
+        while space > 0 and idx < len(chord_list):
+            current_chord = chord_list[idx]
+
+            if current_chord.length > space:
+                duplicate = current_chord.duplicate_chord()
+                duplicate.length = current_chord.length - space
                 chord_list[idx:idx] = duplicate.split_chord()
 
-            space -= chord.length
-            chord_list.remove(chord)
+            space -= current_chord.length
+            chord_list.remove(current_chord)
 
         self.score = Project.resort_chord_list(chord_list, self.beats)
         self.trailing_rests(self.beats)

@@ -189,7 +189,6 @@ class Draw:
     def draw_tie(pad: curses.window, chord: Chord | None, cont_x: int | None) -> None:
         """Draw a tie from the current chord to the next"""
 
-
         if cont_x is not None:
             y = 0
             x = cont_x
@@ -266,6 +265,8 @@ class Draw:
             Draw.draw_rest(pad, chord)
 
         if chord.tie:
+            open("log.txt", "a").write(f"\nchord is tied")
+
             furthest_dist = Draw.determine_furthest_dist(
                 [note.pitch for note in chord.notes]
             )

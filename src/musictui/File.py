@@ -47,9 +47,15 @@ class File:
     @staticmethod
     def find_file(file_path: str) -> Path:
         """Search for the given file path in Masterpieces and Exports. Returns a valid Path"""
-        attempts = [file_path, "Masterpieces/" + file_path, 
-                   "Masterpieces/" + file_path + ".txt", file_path + ".txt", 
-                   file_path + ".xml", "Exports/" + file_path + ".xml", "Exports/" + file_path]
+        attempts = [
+            file_path,
+            "Masterpieces/" + file_path,
+            "Masterpieces/" + file_path + ".txt",
+            file_path + ".txt",
+            file_path + ".xml",
+            "Exports/" + file_path + ".xml",
+            "Exports/" + file_path,
+        ]
 
         for attempt in attempts:
             a = Path(attempt)
