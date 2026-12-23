@@ -242,7 +242,7 @@ def main_program(stdscr: curses.window) -> None:
         stdscr.refresh()
 
         refresh_visible_pads(proj.score, stdscr)
-        
+
         stave_pad = get_current_pad(proj)
 
 
@@ -1100,31 +1100,30 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
 
     Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
 
+def transpose_selected_notes(direction: str, change: int):
+    """Transpose notes in selected"""
+    for chord in [sel[1] for sel in selected]:
+        for note in chord.notes:
+            chord.transpose(direction, change, note, STAVE_HEIGHT)
 
 # TODO: deal with a note already being in that position
 def transpose(proj: Project, direction: str, change: int) -> None:
     """Change the pitch of the current note"""
 
-    # current_chord and current_note are not None
-    if not current_chord.rest:
-        if direction == "up":
-            new_pitch = current_note.pitch - change
-        else:
-            new_pitch = current_note.pitch + change
+    if selected:
+        transpose_selected_notes(direction, change)
+        highlight_selected(proj)
+        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+        return
 
-        # If new pitch is outside valid stave height
-        if new_pitch < 2 or new_pitch >= STAVE_HEIGHT - 2:
-            return
+    current_chord.transpose(direction, change, current_note, STAVE_HEIGHT)
 
-        current_note.pitch = new_pitch
-        current_chord.notes = sorted(current_chord.notes, key=lambda x: x.pitch)
+    # if current/previous note was tied, the tie should be deleted
+    if proj.delete_prev_tie(current_bar, current_chord) or current_chord.tie:
+        current_chord.tie = False
+        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-        # if current/previous note was tied, the tie should be deleted
-        if proj.delete_prev_tie(current_bar, current_chord) or current_chord.tie:
-            current_chord.tie = False
-            Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
-
-    Draw.draw_chord(pads[proj.score[current_bar].pad], current_chord, STAVE_HEIGHT)
+    Draw.draw_chord(pads[proj.get_pad_index(current_bar)], current_chord, STAVE_HEIGHT)
 
 
 def get_current_coords() -> list[int]:

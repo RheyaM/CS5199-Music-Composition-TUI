@@ -141,3 +141,22 @@ class Chord:
             chords.append(new_chord)
 
         return chords
+
+    def transpose(self, direction: str, change: int, note: Note, stave_height: int) -> None:
+        """Transpose the given note by the given change"""
+
+        if not self.rest:
+            if direction == "up":
+                new_pitch = note.pitch - change
+            else:
+                new_pitch = note.pitch + change
+    
+            # If new pitch is outside valid stave height
+            if new_pitch < 2 or new_pitch >= stave_height - 2:
+                return
+
+            note.pitch = new_pitch
+            self.notes = sorted(self.notes, key=lambda x: x.pitch)
+
+            # If the chord was tied, it no longer is
+            self.tie = False
