@@ -86,7 +86,7 @@ class Draw:
             pad.addstr(i, 0, "┃" + (" " * length))
 
         pad.addstr(Draw.MIDDLE_C + 5, 0, "┖" + ("─" * length))
-        pad.addstr(Draw.MIDDLE_C - 4, 0, "bpm = " + str(proj.bpm))
+        pad.addstr(Draw.MIDDLE_C - 4, 0, "♩ = " + str(proj.bpm))
 
         Draw.draw_treble(pad, Draw.MIDDLE_C - 3, 4)
         Draw.draw_time_sig(pad, Draw.MIDDLE_C, 10, str(proj.beats), "4")

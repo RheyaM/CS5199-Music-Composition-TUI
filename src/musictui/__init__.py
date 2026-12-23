@@ -124,7 +124,7 @@ def main_program(stdscr: curses.window) -> None:
                 transpose(proj, "down", 7)
 
             case "#" | "-" | "n" | "!" | ">":
-                toggle_note_attribute(stave_pad, char)
+                toggle_note_attribute(proj, char)
 
             case "l":
                 proj, file = load(file, proj, stdscr)
@@ -162,7 +162,6 @@ def main_program(stdscr: curses.window) -> None:
 
             case "k" | "K":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
-                # stdscr.clear()
                 set_curses_modes(stdscr)
 
             case "x" | "X":
@@ -201,7 +200,7 @@ def main_program(stdscr: curses.window) -> None:
                     change_length(proj, int(char))
 
                 elif len(char) > 1:
-                    open("log.txt", "a").write("\nA, Unknown char input: " + str(char))
+                    open("log.txt", "a").write("\nUnknown char input: " + str(char))
                     change_made = False
                     continue
 
@@ -218,7 +217,7 @@ def main_program(stdscr: curses.window) -> None:
                     shift_visible(proj.score, len(pads) - 1)
 
                 else:
-                    open("log.txt", "a").write("\nB, Unknown char input: " + str(char))
+                    open("log.txt", "a").write("\nUnknown char input: " + str(char))
                     change_made = False
                     continue
 
@@ -783,6 +782,7 @@ def shift(proj: Project, direction: str) -> None:
             if bar_index is None or chord is None:
                 return
             selected.insert(0, (bar_index, chord))
+        shift_visible(proj.score, proj.get_pad_index(bar_index))
         highlight_selected(proj)
 
         return
@@ -800,9 +800,15 @@ def shift(proj: Project, direction: str) -> None:
     for note in chord.notes:
         navigate_away_from(pad, note.pitch, chord.y)
 
+    idx = -1 if current_dir == "right" else 0
+    bar_index = selected[idx][0]
+    open("log.txt", "a").write(f"\nbar_index: {bar_index}")
+    shift_visible(proj.score, proj.get_pad_index(bar_index))
+
     # If only the current chord remains, clear selected
     if len(selected) == 1:
         selected.clear()
+        shift_visible(proj.score, proj.get_pad_index(current_bar))
 
     highlight_selected(proj)
 
@@ -950,7 +956,7 @@ def add_tie(proj: Project) -> None:
                     Draw.draw_bars_from(proj, pads, prev_bar, STAVE_HEIGHT)
 
 
-def toggle_note_attribute(pad: curses.window, attr: str) -> None:
+def toggle_note_attribute(proj: Project, attr: str) -> None:
     """Toggle the note attributes"""
     chords_to_toggle = {current_chord}
     notes_to_toggle = {current_note}
@@ -971,8 +977,7 @@ def toggle_note_attribute(pad: curses.window, attr: str) -> None:
             for chord in chords_to_toggle:
                 chord.toggle_staccato()
 
-    for chord in chords_to_toggle:
-        Draw.draw_chord(pad, chord, STAVE_HEIGHT)
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
 def navigate_away_from(
@@ -1195,7 +1200,7 @@ def parse_note(proj: Project, _bar: Bar, stave_pad: curses.window, note: str) ->
 
         set_currents(proj, current_bar, index, 0)
 
-    Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
+    Draw.draw_chord(pads[proj.get_pad_index(current_bar)], current_chord, STAVE_HEIGHT)
 
 
 def main() -> None:
