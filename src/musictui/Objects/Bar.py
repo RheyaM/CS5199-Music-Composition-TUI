@@ -84,7 +84,7 @@ class Bar:
         """Returns the beat index and chord object of the last chord in the Bar"""
         return self.chords[-1]
 
-    def half_chord(self, chord: Chord) -> Chord:
+    def half_chord(self, chord: Chord) -> tuple[int, int]:
         """Halve the length of the given chord"""
         index = self.chords.index(chord)
 
@@ -98,10 +98,7 @@ class Bar:
         if chord.length == 2 or chord.length == 3:
             new_length = 1
 
-        new_chord = Chord(-1, new_length, chord.y + 5)
-        self.chords.insert(index + 1, new_chord)
-
-        return new_chord
+        return new_length, index
 
     def total_length(self, from_chord: Chord | None = None) -> float:
         """Calculate total length of all chords in the bar"""

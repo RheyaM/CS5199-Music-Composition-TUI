@@ -30,28 +30,25 @@ class Draw:
         "F Major": [10],
     }
 
-    # TODO: get rid of save and save as?
     HINTS = {
         "q": "Quit",
         "o": "TUI Guide",
         "k": "Project Settings",
+        "h": "Writing Mode",
         "SHIFT-note": "Create Chord",
         "Opt-Up/Down": "Change Pitch",
-        "SHIFT-Up/Down": "Change Octave",
-        "[": "Decrease Length",
-        "]": "Increase Length",
-        "!": "Staccato",
-        ">": "Accent",
-        "#": "Sharp",
-        "-": "Flat",
-        "n": "Natural",
-        "t": "Tie",
+        "1-8": "Change Length",
+        "p": "Play/Pause Score",
+        "0": "Clear All",
         "z": "Undo",
         "x": "Copy",
         "v": "Paste",
-        "p": "Play/Pause Score",
-        "0": "Clear All",
-        "h": "Writing Mode",
+        "!": "Staccato",
+        ">": "Accent",
+        "t": "Tie",
+        "#": "Sharp",
+        "-": "Flat",
+        "n": "Natural",
         "CMMD-Left/Right": "Move to Beginning/End",
     }
 

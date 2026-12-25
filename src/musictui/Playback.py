@@ -1,5 +1,6 @@
 """Module for creating .wav files"""
-
+import os
+os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "1"
 from music21 import midi
 
 from .Representation import Representation
@@ -22,7 +23,8 @@ class Playback:
     @staticmethod
     def stop_audio(player: midi.realtime.StreamPlayer | None) -> bool:
         """Pause the currently playing .midi file"""
-        if player is None:
+
+        if player is None or not player.pygame.mixer.music.get_busy():
             return False
 
         player.stop()

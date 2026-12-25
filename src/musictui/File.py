@@ -37,7 +37,7 @@ class File:
 
             proj = Representation.string_to_proj(string)
 
-        elif path.suffix == ".xml":
+        elif path.suffix == ".mxl":
             proj = Representation.xml_to_proj(str(path))
 
         file = text
@@ -52,8 +52,8 @@ class File:
             "Masterpieces/" + file_path,
             "Masterpieces/" + file_path + ".txt",
             file_path + ".txt",
-            file_path + ".xml",
-            "Exports/" + file_path + ".xml",
+            file_path + ".mxl",
+            "Exports/" + file_path + ".mxl",
             "Exports/" + file_path,
         ]
 

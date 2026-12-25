@@ -2,9 +2,9 @@
 
 import re
 import os
-from music21 import stream, meter, tempo, articulations, instrument, converter, clef
+from music21 import stream, meter, tempo, articulations, instrument, converter
+from music21.stream import Score, Part, Opus
 from music21 import note as note21
-from music21 import bar as bar21
 from music21 import chord as chord21
 from music21 import key as key21
 from .Objects.Bar import Bar
@@ -458,7 +458,7 @@ class Representation:
         if bar_index > 0:
             file_name += f"_Bar{bar_index + 1}"
 
-        suffix = ".midi" if file_type == "midi" else ".xml"
+        suffix = ".midi" if file_type == "midi" else ".mxl"
         music_file = "Exports/" + file_name + suffix
         s.write(file_type, fp=music_file)
 
@@ -556,36 +556,57 @@ class Representation:
     def xml_to_proj(file_name: str) -> Project:
         """Given a file name, parse the musicxml file and produce a project"""
 
-        part = converter.parse(file_name)
+        score = converter.parse(file_name)
+        new_proj = Representation.stream_to_proj(score)
+
+        return new_proj
+
+    @staticmethod
+    def get_music21_key(obj: key21.Key | key21.KeySignature) -> str:
+        """Get the key string corresponding to the music21 Key object"""
+        if isinstance(obj, key21.Key):
+            as_key = obj
+        else:
+            as_key = obj.asKey(mode="major")
+            
+        key_string = str(as_key.tonic) + " " + as_key.type.capitalize()
+
+        while key_string not in Representation.KEY_TO_NOTES:
+            enharmonic_tonic = as_key.tonic.getEnharmonic()
+            as_key = key21.Key(enharmonic_tonic, as_key.mode)
+            key_string = str(as_key.tonic).replace("-", "b") + " " + as_key.type.capitalize()
+
+        return key_string
+
+    @staticmethod
+    def stream_to_proj(score: Score | Part | Opus) -> Project:
+        """Given a file name, parse the musicxml file and produce a project"""
 
         proj = Project()
 
         chord_list = []
 
-        for measure in part[1][1::]:
-            for obj in measure:
-                if isinstance(obj, tempo.MetronomeMark):
-                    proj.bpm = int(obj.getQuarterBPM())
-                    continue
-                elif isinstance(obj, key21.Key):
-                    proj.key = str(obj.tonic) + " " + obj.type.capitalize()
-                    continue
-                elif isinstance(obj, meter.TimeSignature):
-                    proj.beats = int(obj.ratioString[0])
-                    continue
-
-                elif isinstance(obj, bar21.Barline) or isinstance(obj, clef.TrebleClef):
-                    continue
+        for obj in score.recurse():
+            if isinstance(obj, tempo.MetronomeMark):
+                proj.bpm = int(obj.getQuarterBPM())
+                continue
+            if isinstance(obj, (key21.Key, key21.KeySignature)):
+                proj.key = Representation.get_music21_key(obj)
+                continue
+            if isinstance(obj, meter.TimeSignature):
+                proj.beats = int(obj.ratioString[0])
+                continue
+            if isinstance(obj, (note21.Note, chord21.Chord, note21.Rest)):
 
                 chord = Chord(-1, 1, 0)
                 chord_list.append(chord)
 
                 if isinstance(obj, note21.Note):
-                    Representation.add_note_object(obj, chord)
+                    Representation.add_note_object(obj, chord, proj.key)
 
                 elif isinstance(obj, chord21.Chord):
                     for n in obj.notes:
-                        Representation.add_note_object(n, chord)
+                        Representation.add_note_object(n, chord, proj.key)
 
                 if obj.tie:
                     chord.tie = True
@@ -593,8 +614,10 @@ class Representation:
                 chord.length = float(obj.quarterLength)
                 for articulation in obj.articulations:
                     if isinstance(articulation, articulations.Staccato):
+
                         chord.staccato = True
                     if isinstance(articulation, articulations.Accent):
+
                         chord.accent = True
 
         proj.score = Project.resort_chord_list(chord_list, proj.beats)
@@ -605,7 +628,7 @@ class Representation:
         return proj
 
     @staticmethod
-    def add_note_object(obj: note21.Note, chord: Chord) -> Note:
+    def add_note_object(obj: note21.Note, chord: Chord, key: str) -> Note:
         """Given a note21 object and a Chord, add the note to the chord"""
         note_name = obj.name
         pitch = Representation.NOTE_DICT[note_name[0].lower()]
@@ -615,9 +638,10 @@ class Representation:
         for i in range(abs(int(obj.octave) - 4)):
             pitch += 7 * change
 
+
         note = chord.add_note(pitch)
 
-        if note_name[-1] in ["-", "#"]:
+        if note_name[-1] in ["-", "#"] and note_name[0].lower() not in Representation.KEY_TO_NOTES[key]:
             note.attribute = note_name[-1]
 
         return note
