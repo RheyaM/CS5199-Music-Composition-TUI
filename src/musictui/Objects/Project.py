@@ -1,7 +1,6 @@
 from .Bar import Bar
 from .Chord import Chord
 
-
 class Project:
     """Project class containing a project, its score, and its characteristics"""
 
@@ -163,8 +162,9 @@ class Project:
                     if not c.rest:
                         c.tie = True
 
-                # TODO: is it possible for chord.length to be invalid? i.e. 1.5 length
                 chord.length -= remainder
+                _bar.chords = _bar.chords[0:-1] + chord.split_chord()
+
                 if not chord.rest:
                     chord.tie = True
                 chord_list = chord_list[:1] + chords_to_add + chord_list[1:]
