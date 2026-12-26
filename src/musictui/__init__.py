@@ -140,12 +140,17 @@ def main_program(stdscr: curses.window) -> None:
                 set_currents(proj, current_bar, 0, 0)
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-            case "[":
-                current_bar = increment_lengths(proj, "dec")
+            case "[" | "]":
+                current_bar = increment_lengths(proj, "dec" if char == "[" else "inc")
+                open("log.txt", "a").write(f"\ncurrent_bar at end: {current_bar}")
+
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-            case "]":
-                current_bar = increment_lengths(proj, "inc")
+            case "{" | "}":
+                current_bar = proj.insert_rests(
+                    current_chord, current_chord.length, 0 if char == "{" else 1
+                )
+                redo_all_pads(proj.score)
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "p" | "P":
@@ -210,7 +215,8 @@ def main_program(stdscr: curses.window) -> None:
 
                 elif char.isdigit() and 0 < int(char) <= 8:
                     current_bar = change_lengths(proj, int(char))
-                    open("log.txt", "a").write(f"\n{current_bar}")
+                    open("log.txt", "a").write(f"\ncurrent_bar at end: {current_bar}")
+
 
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nUnknown char input: " + str(char))
@@ -449,19 +455,19 @@ def create_menu(
     curses.nocbreak()
 
     key_list = [
-        "C Major",
-        "G Major",
-        "D Major",
-        "A Major",
-        "E Major",
-        "B Major",
-        "F# Major",
-        "Db Major",
-        "Ab Major",
-        "Eb Major",
-        "Bb Major",
-        "F Major",
-        "Cancel",
+        "C Major (Am)",
+        "G Major (Em)",
+        "D Major (Bm)",
+        "A Major (F#m)",
+        "E Major (C#m)",
+        "B Major (G#m)",
+        "F# Major (D#m)",
+        "Db Major (Bbm)",
+        "Ab Major (Fm)",
+        "Eb Major (Cm)",
+        "Bb Major (Gm)",
+        "F Major (Dm)",
+        "Cancel (q)",
     ]
     time_signature_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
 
@@ -504,14 +510,22 @@ def create_menu(
 
             case 6:
                 menu.pause()
-                lilypond_string = Representation.score_to_lilypond(proj)
-                File.export_to_lilypond(file, lilypond_string)
+                s = Representation.score_to_stream(proj, "musicxml")
+                s.transpose(1, inPlace=True)
+                proj = Representation.stream_to_proj(s)
+                set_currents(proj, current_bar, 0, 0)
+                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case 7:
                 menu.pause()
-                Representation.score_to_xml_or_midi(proj, file, "musicxml")
+                lilypond_string = Representation.score_to_lilypond(proj)
+                File.export_to_lilypond(file, lilypond_string)
 
             case 8:
+                menu.pause()
+                Representation.score_to_xml_or_midi(proj, file, "musicxml")
+
+            case 9:
                 menu.pause()
                 Representation.score_to_xml_or_midi(proj, file, "midi")
 
@@ -866,9 +880,6 @@ def increment_lengths(proj: Project, change: str) -> int:
         to_change = selected.copy()
 
     length = 0
-    next_chord = proj.move_right(to_change[-1][0], to_change[-1][1])[1]
-    if next_chord is None:
-        next_chord = proj.create_new_bar().chords[0]
 
     if change == "dec":
         total_length = 0.0
@@ -878,16 +889,14 @@ def increment_lengths(proj: Project, change: str) -> int:
             new_length, index = proj.get_bar(_bar).half_chord(chord)
             total_length += new_length
 
-        rests = Chord(-1, total_length, chord.y + 5).split_chord()
-
-        proj.get_bar(_bar).chords[index + 1 : index + 1] = rests
+        proj.insert_rests(chord, total_length, 1)
         proj.redo_bar_lengths(proj.beats)
 
     else:
         for _bar, chord in to_change:
-            index = proj.get_bar(_bar).chords.index(chord)
-            if index == len(proj.get_bar(_bar).chords) - 1 and chord.rest:
-                continue
+            # index = proj.get_bar(_bar).chords.index(chord)
+            # if index == len(proj.get_bar(_bar).chords) - 1 and chord.rest:
+            #     continue
             if chord.length in (2, 3, 4):
                 chord.length += 1
                 length += 1.0
@@ -895,21 +904,22 @@ def increment_lengths(proj: Project, change: str) -> int:
                 length += chord.length
                 chord.length *= 2
 
-            proj.remove_chords(to_change[-1][1], length)
+        proj.remove_chords(to_change[-1][1], length)
 
     proj.redo_all_ys()
     redo_all_pads(proj.score)
 
     reset_selected(proj)
-    for idx, _bar in enumerate(proj.score):
-        if current_chord in _bar.chords:
-            return idx
+
+    return proj.find_chord_bar(current_chord)
 
 
 # If integers used to change length
 def change_lengths(proj: Project, inp: int) -> int:
     """Change the current chord to the length corresponding to the integer input.
     Returns the new current bar"""
+    open("log.txt", "a").write(f"\ncurrent_bar at start: {current_bar}")
+
 
     if inp == 1:
         new_length = 4.0
@@ -936,18 +946,14 @@ def change_lengths(proj: Project, inp: int) -> int:
     if total_length > 0:
         proj.remove_chords(last_chord, total_length)
     else:
-        proj.add_rests(last_chord, total_length * -1)
+        proj.insert_rests(last_chord, total_length * -1, 1)
     proj.redo_all_ys()
     redo_all_pads(proj.score)
     reset_selected(proj)
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
-    for idx, _bar in enumerate(proj.score):
-        if current_chord in _bar.chords:
-            return idx
-
-    return current_bar
+    return proj.find_chord_bar(current_chord)
 
 
 def get_current_pad(proj: Project) -> curses.window:

@@ -262,8 +262,6 @@ class Draw:
             Draw.draw_rest(pad, chord)
 
         if chord.tie:
-            open("log.txt", "a").write(f"\nchord is tied")
-
             furthest_dist = Draw.determine_furthest_dist(
                 [note.pitch for note in chord.notes]
             )
@@ -584,6 +582,7 @@ class Draw:
         menu.items.append(MenuItem("Change Time Signature", menu=menu))
         menu.items.append(MenuItem("Change Key Signature", menu=menu))
         menu.items.append(MenuItem("Change bpm", menu=menu))
+        menu.items.append(MenuItem("Transpose score up", menu=menu))
         menu.items.append(MenuItem("Export to PDF", menu=menu))
         menu.items.append(MenuItem("Export to MusicXML", menu=menu))
         menu.items.append(MenuItem("Export to MIDI", menu=menu))

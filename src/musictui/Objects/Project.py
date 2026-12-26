@@ -131,9 +131,6 @@ class Project:
 
         self.score = Project.resort_chord_list(self.chords(), length)
 
-        # If the last bar needs to be lengthened with rests
-        self.trailing_rests(length)
-
     @staticmethod
     def resort_chord_list(chord_list: list[Chord], new_beats: int) -> list[Bar]:
         """Given a list of chords and beats per bar, resort the existing chords into bars.
@@ -177,6 +174,7 @@ class Project:
             chord_list.pop(0)
 
         new_score[0].y = 15
+        new_score = Project.trailing_rests(new_score, new_beats)
 
         return new_score
 
@@ -196,9 +194,9 @@ class Project:
                     _bar.shift_bar(self.score[idx - 1].endy - _bar.y)
             _bar.redo_y()
 
-    def remove_chords(self, chord: Chord, space: float) -> None:
+    def remove_chords(self, chord: Chord, space: float) -> int:
         """Removes chords from .score that sum to the given length, starting from the
-        chord after the given chord."""
+        chord after the given chord. Returns bar index of given chord"""
 
         chord_list = self.chords()
         idx = chord_list.index(chord) + 1
@@ -215,26 +213,42 @@ class Project:
             chord_list.remove(current_chord)
 
         self.score = Project.resort_chord_list(chord_list, self.beats)
-        self.trailing_rests(self.beats)
 
-    def trailing_rests(self, beats: int) -> None:
+        return self.find_chord_bar(chord)
+
+    @staticmethod
+    def trailing_rests(score: list[Bar], beats: int) -> list[Bar]:
         """Add trailing rests to the end of the score"""
 
-        last_bar = self.score[-1]
+        last_bar = score[-1]
         if last_bar.total_length() < beats:
             new_chord = Chord(-1, beats - last_bar.total_length(), 0)
             rests_to_add = new_chord.split_chord()
             last_bar.chords = last_bar.chords + rests_to_add
 
-    def add_rests(self, chord: Chord, space: float) -> None:
-        """Add rests after the given chord to fill the given space"""
+        return score
+
+    def insert_rests(self, chord: Chord, space: float, direction: int) -> int:
+        """Insert rests in the given direction"""
 
         chord_list = self.chords()
-        idx = chord_list.index(chord) + 1
+        idx = chord_list.index(chord) + direction
 
         rests = Chord(-1, space, 0).split_chord()
+        rests = sorted(rests, key=lambda c: c.length)
 
         chord_list[idx:idx] = rests
 
         self.score = Project.resort_chord_list(chord_list, self.beats)
-        self.trailing_rests(self.beats)
+        self.redo_all_ys()
+
+        return self.find_chord_bar(chord)
+
+    def find_chord_bar(self, chord: Chord) -> int:
+        """Get the index of the bar the given chord resides in"""
+
+        for idx, _bar in enumerate(self.score):
+            if chord in _bar.chords:
+                return idx
+
+        return 0

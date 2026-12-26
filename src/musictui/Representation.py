@@ -620,7 +620,6 @@ class Representation:
                         chord.accent = True
 
         proj.score = Project.resort_chord_list(chord_list, proj.beats)
-        proj.trailing_rests(proj.beats)
 
         proj.redo_all_ys()
 
