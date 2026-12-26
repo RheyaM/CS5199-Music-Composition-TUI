@@ -6,6 +6,7 @@ from pathlib import Path
 import lilypond
 from .Objects.Project import Project
 from .Representation import Representation
+from curses import panel
 
 
 class File:
@@ -30,6 +31,7 @@ class File:
             return proj, file
 
         path = File.find_file(text)
+
         if path.suffix == ".txt":
             with open(path, "r", encoding="utf-8") as myfile:
                 string = myfile.read().replace("\n", "")
@@ -49,12 +51,16 @@ class File:
         """Search for the given file path in Masterpieces and Exports. Returns a valid Path"""
         attempts = [
             file_path,
+            "../Masterpieces/" + file_path,
+            "../Masterpieces/" + file_path + ".txt",
             "Masterpieces/" + file_path,
             "Masterpieces/" + file_path + ".txt",
             file_path + ".txt",
             file_path + ".mxl",
             "Exports/" + file_path + ".mxl",
             "Exports/" + file_path,
+            "../Exports/" + file_path + ".mxl",
+            "../Exports/" + file_path,
         ]
 
         for attempt in attempts:
@@ -62,7 +68,7 @@ class File:
             if a.exists():
                 return a
 
-        raise FileNotFoundError
+        raise FileNotFoundError(file_path)
 
     @staticmethod
     def create_textbox(stdscr_height: int, stdscr: curses.window) -> str:

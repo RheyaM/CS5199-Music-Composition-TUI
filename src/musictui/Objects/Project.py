@@ -197,7 +197,7 @@ class Project:
             _bar.redo_y()
 
     def remove_chords(self, chord: Chord, space: float) -> None:
-        """Removes chords from .score that sum to the given length, starting from the 
+        """Removes chords from .score that sum to the given length, starting from the
         chord after the given chord."""
 
         chord_list = self.chords()

@@ -448,6 +448,34 @@ class Draw:
         return string
 
     @staticmethod
+    def draw_error_panel(stdscr: curses.window, error: str) -> None:
+        """Draw an error panel onto the screen until a key is pressed"""
+        win1 = curses.newwin(5, 40, stdscr.getmaxyx()[0] - 6, 2)
+        pan1 = curses.panel.new_panel(win1)
+        text = (
+            "File '"
+            + error[:55]
+            + "' not found. Check the file name and include file path "
+            + "if applicable. (Press any key to continue)."
+        )
+        win1.addstr(text)
+        win2 = curses.newwin(7, 42, stdscr.getmaxyx()[0] - 7, 1)
+        win2.box()
+        pan2 = curses.panel.new_panel(win2)
+
+        pan2.top()
+        pan1.top()
+        curses.panel.update_panels()
+        curses.doupdate()
+
+        stdscr.getch()
+
+        pan1.hide()
+        pan2.hide()
+        curses.panel.update_panels()
+        curses.doupdate()
+
+    @staticmethod
     def pop_up(stdscr: curses.window) -> None:
         """Draw the pop-up guide onto the screen"""
 

@@ -128,6 +128,7 @@ def main_program(stdscr: curses.window) -> None:
 
             case "l":
                 proj, file = load(file, proj, stdscr)
+                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "t" | "T":
                 add_tie(proj)
@@ -148,7 +149,6 @@ def main_program(stdscr: curses.window) -> None:
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "p" | "P":
-                open("log.txt", "a").write("\np")
                 change_made = False
                 if Playback.stop_audio(player):
                     player = None
@@ -172,6 +172,7 @@ def main_program(stdscr: curses.window) -> None:
             case "k" | "K":
                 [proj, file] = create_menu(proj, stdscr, file, textbox)
                 set_curses_modes(stdscr)
+                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "x" | "X":
                 clipboard = copy()
@@ -291,14 +292,16 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
     except FileNotFoundError as e:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write("\n" + str(e))
+        Draw.draw_error_panel(stdscr, str(e))
+        return proj, file
 
     except InvalidStringFormat:
         with open("log.txt", "a", encoding="utf8") as myfile:
             myfile.write(f"\nInvalid String Format: {file}")
+        return proj, file
 
     set_currents(proj, 0, 0, 0)
     redo_all_pads(proj.score)
-    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
     shift_visible(proj.score, 0)
 
     return proj, file
@@ -526,7 +529,6 @@ def create_menu(
 
     menu.clear_screen()
     menu.exit(0)
-    menu.join()
 
     return proj, file
 
