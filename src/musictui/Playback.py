@@ -1,6 +1,8 @@
 """Module for creating .wav files"""
+
 import os
-os.environ['PYGAME_HIDE_SUPPORT_PROMPT'] = "1"
+
+os.environ["PYGAME_HIDE_SUPPORT_PROMPT"] = "1"
 from music21 import midi
 
 from .Representation import Representation

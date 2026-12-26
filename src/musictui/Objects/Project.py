@@ -1,6 +1,7 @@
 from .Bar import Bar
 from .Chord import Chord
 
+
 class Project:
     """Project class containing a project, its score, and its characteristics"""
 
@@ -196,8 +197,8 @@ class Project:
             _bar.redo_y()
 
     def remove_chords(self, chord: Chord, space: float) -> None:
-        """Removes chords from .score that sum to the given length, starting from the chord after the given chord.
-        Returns the bar index of the given chord"""
+        """Removes chords from .score that sum to the given length, starting from the 
+        chord after the given chord."""
 
         chord_list = self.chords()
         idx = chord_list.index(chord) + 1
@@ -224,3 +225,16 @@ class Project:
             new_chord = Chord(-1, beats - last_bar.total_length(), 0)
             rests_to_add = new_chord.split_chord()
             last_bar.chords = last_bar.chords + rests_to_add
+
+    def add_rests(self, chord: Chord, space: float) -> None:
+        """Add rests after the given chord to fill the given space"""
+
+        chord_list = self.chords()
+        idx = chord_list.index(chord) + 1
+
+        rests = Chord(-1, space, 0).split_chord()
+
+        chord_list[idx:idx] = rests
+
+        self.score = Project.resort_chord_list(chord_list, self.beats)
+        self.trailing_rests(self.beats)

@@ -568,13 +568,15 @@ class Representation:
             as_key = obj
         else:
             as_key = obj.asKey(mode="major")
-            
+
         key_string = str(as_key.tonic) + " " + as_key.type.capitalize()
 
         while key_string not in Representation.KEY_TO_NOTES:
             enharmonic_tonic = as_key.tonic.getEnharmonic()
             as_key = key21.Key(enharmonic_tonic, as_key.mode)
-            key_string = str(as_key.tonic).replace("-", "b") + " " + as_key.type.capitalize()
+            key_string = (
+                str(as_key.tonic).replace("-", "b") + " " + as_key.type.capitalize()
+            )
 
         return key_string
 
@@ -597,7 +599,6 @@ class Representation:
                 proj.beats = int(obj.ratioString[0])
                 continue
             if isinstance(obj, (note21.Note, chord21.Chord, note21.Rest)):
-
                 chord = Chord(-1, 1, 0)
                 chord_list.append(chord)
 
@@ -614,10 +615,8 @@ class Representation:
                 chord.length = float(obj.quarterLength)
                 for articulation in obj.articulations:
                     if isinstance(articulation, articulations.Staccato):
-
                         chord.staccato = True
                     if isinstance(articulation, articulations.Accent):
-
                         chord.accent = True
 
         proj.score = Project.resort_chord_list(chord_list, proj.beats)
@@ -638,10 +637,12 @@ class Representation:
         for i in range(abs(int(obj.octave) - 4)):
             pitch += 7 * change
 
-
         note = chord.add_note(pitch)
 
-        if note_name[-1] in ["-", "#"] and note_name[0].lower() not in Representation.KEY_TO_NOTES[key]:
+        if (
+            note_name[-1] in ["-", "#"]
+            and note_name[0].lower() not in Representation.KEY_TO_NOTES[key]
+        ):
             note.attribute = note_name[-1]
 
         return note

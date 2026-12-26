@@ -43,6 +43,7 @@ stdscr_height: int
 
 selected: list[tuple[int, Chord]] = []  # Will include current_chord
 
+
 def main_program(stdscr: curses.window) -> None:
     """Main program including main match-case while loop"""
     global stdscr_width
@@ -80,7 +81,6 @@ def main_program(stdscr: curses.window) -> None:
     )
 
     while True:
-
         stdscr.keypad(True)
 
         char: str = stdscr.getkey()
@@ -209,6 +209,7 @@ def main_program(stdscr: curses.window) -> None:
 
                 elif char.isdigit() and 0 < int(char) <= 8:
                     current_bar = change_lengths(proj, int(char))
+                    open("log.txt", "a").write(f"\n{current_bar}")
 
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nUnknown char input: " + str(char))
@@ -852,6 +853,7 @@ def redo_all_pads(score: list[Bar]) -> None:
 
     del pads[current_pad + 1 :]
 
+
 # If [ or ] used
 def increment_lengths(proj: Project, change: str) -> int:
     """Change the length of all selected notes. Returns the index of the new current bar"""
@@ -873,10 +875,10 @@ def increment_lengths(proj: Project, change: str) -> int:
                 continue
             new_length, index = proj.get_bar(_bar).half_chord(chord)
             total_length += new_length
-        
+
         rests = Chord(-1, total_length, chord.y + 5).split_chord()
-        
-        proj.get_bar(_bar).chords[index + 1:index + 1] =  rests
+
+        proj.get_bar(_bar).chords[index + 1 : index + 1] = rests
         proj.redo_bar_lengths(proj.beats)
 
     else:
@@ -901,11 +903,12 @@ def increment_lengths(proj: Project, change: str) -> int:
         if current_chord in _bar.chords:
             return idx
 
+
 # If integers used to change length
 def change_lengths(proj: Project, inp: int) -> int:
-    """Change the current chord to the length corresponding to the integer input. 
+    """Change the current chord to the length corresponding to the integer input.
     Returns the new current bar"""
-    
+
     if inp == 1:
         new_length = 4.0
     elif inp == 2:
@@ -923,11 +926,15 @@ def change_lengths(proj: Project, inp: int) -> int:
         total_length += new_length - chord.length
         chord.length = new_length
 
-    next_chord = proj.move_right(to_change[-1][0], to_change[-1][1])[1]
+    last_chord = to_change[-1][1]
+    next_chord = proj.move_right(to_change[-1][0], last_chord)[1]
     if next_chord is None:
         next_chord = proj.create_new_bar().chords[0]
 
-    proj.remove_chords(to_change[-1][1], total_length)
+    if total_length > 0:
+        proj.remove_chords(last_chord, total_length)
+    else:
+        proj.add_rests(last_chord, total_length * -1)
     proj.redo_all_ys()
     redo_all_pads(proj.score)
     reset_selected(proj)
@@ -1174,6 +1181,7 @@ def remove_note(proj: Project, pad: curses.window) -> None:
         if current_chord.rest:
             if proj.delete_prev_tie(current_bar, current_chord) or tied:
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
 
 def parse_note(proj: Project, note: str) -> None:
     """Add the given note to the selected chords"""
