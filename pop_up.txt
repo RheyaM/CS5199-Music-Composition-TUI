@@ -24,7 +24,7 @@
 6-11_83_│
 9-11_82_⚪
 ###
-1_2_Change the length of a chord using the [ ] keys
+1_2_Change a chord's length using the [ ] keys
 3-8_7_│
 3-8_30_│
 4-7_35_│
@@ -35,9 +35,26 @@
 5_9_-*18
 5_27_>
 4_18_[
-9_2_Increasing the length of a note will override the notes that come after it
-11_2_Use 't' to tie or untie notes. The length of a tied note cannot be changed, you must
-12_2_untie it or delete the note it is tied to
+10_2_Increasing the length of a note will override 
+11_2_the notes that come after it
+1-12_49_│
+1_52_OR, use the number keys (1-8)
+3-8_53_│
+3-7_76_│
+4-7_81_│
+4_81_╲
+5_81_╱
+6_81_╲
+7_81_C
+7_52_❨❩
+7_75_⚪
+5_55_-*18
+5_73_>
+4_64_4
+10_52_1: semibreve        5: 1/8th note
+11_52_2: dotted minim     6: 1/16th note
+12_52_3: minim            7: 1/32nd note
+13_52_4: crotchet         8: 1/64th note
 14_w19_| > | Next Page
 14_1_| < | Previous Page
 -13-19-2-w22
@@ -47,10 +64,23 @@
 8_2_> : accent
 10_2_! : staccato
 ###
+1_2_Notes that are too long will automatically form ties
+3-8_16_│
+3-10_10_│
+7_15_⚪
+7_4_❨❩
+8_5_\
+8_6_▁*9
+8_15_/
+11_2_Use 't' to manually tie or untie notes. The length of a tied note cannot be changed, you must untie it or 
+12_2_delete the note it is tied to
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+###
 1_2_PROJECT SETTINGS
 2_2_~*w3
 3_2_The time signature, key signature, and bpm of the score can be changed in Project Settings (k)
-5_2_In this menu you can save or load a project, export it as a PDF, or export a musicXML file
+5_2_In this menu you can save or load a project, export it as a PDF, musicXML file, or MIDI
 14_w19_| > | Next Page
 14_1_| < | Previous Page
 -3-20-7-3
@@ -69,18 +99,19 @@
 1_1_Export to PDF
 -3-24-9-51
 1_1_Export to MusicXML
+-3-24-11-51
+1_1_Export to MIDI
 ###
-1_2_You can play your score using 'p', and pause it with 'v'
+1_2_You can play and pause your composition with 'p'
 3_2_The playback will start from the current bar (Where your cursor currently sits)
-5_2_The .wav file created can be found in Exports/, as would an exported PDF. The .txt file where your project
+5_2_The MIDI file created can be found in Exports/, as would an exported PDF. The .txt file where your project
 6_2_is saved can be found in Masterpieces/
 14_w19_| > | Next Page
 14_1_| < | Previous Page
--6-24-8-4
-1_1_p : Play Score
-2_1_v : Pause Playback
-3_1_z : Undo
-4_1_0 : Clear All 
+-5-26-9-4
+1_1_p : Play/Pause Playback
+2_1_z : Undo
+3_1_0 : Clear All 
 ###
 1_2_WRITING MODE
 2_2_~*w3
