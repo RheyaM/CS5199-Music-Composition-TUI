@@ -217,7 +217,6 @@ def main_program(stdscr: curses.window) -> None:
                     current_bar = change_lengths(proj, int(char))
                     open("log.txt", "a").write(f"\ncurrent_bar at end: {current_bar}")
 
-
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nUnknown char input: " + str(char))
                     change_made = False
@@ -753,18 +752,7 @@ def paste(proj: Project, clipboard: list[Chord]) -> None:
     if not clipboard:
         return
 
-    clipboard = [chord.duplicate_chord() for chord in clipboard]
-
-    total_length = proj.length_of_chords(clipboard)
-
-    # All pasted chords are inserted into the current bar
-    idx = proj.score[current_bar].chords.index(current_chord)
-    proj.score[current_bar].chords[idx:idx] = clipboard
-
-    to_delete_chord = proj.score[current_bar].chords[idx + len(clipboard) - 1]
-
-    # Remove chords from chord_list until the space requirements are satisfied
-    proj.remove_chords(to_delete_chord, total_length)
+    idx = proj.paste_clipboard(clipboard, current_bar, current_chord)
     set_currents(proj, current_bar, idx, 0)
 
     proj.redo_all_ys()
@@ -879,7 +867,7 @@ def increment_lengths(proj: Project, change: str) -> int:
     else:
         to_change = selected.copy()
 
-    length = 0
+    length = 0.0
 
     if change == "dec":
         total_length = 0.0
@@ -919,7 +907,6 @@ def change_lengths(proj: Project, inp: int) -> int:
     """Change the current chord to the length corresponding to the integer input.
     Returns the new current bar"""
     open("log.txt", "a").write(f"\ncurrent_bar at start: {current_bar}")
-
 
     if inp == 1:
         new_length = 4.0
@@ -1212,13 +1199,13 @@ def parse_note(proj: Project, note: str) -> None:
             continue
 
         if 97 <= note_code <= 103 or chord.rest:
-            note = chord.replace_chord(x)
+            note_obj = chord.replace_chord(x)
 
         else:
-            note = chord.add_note(x)
+            note_obj = chord.add_note(x)
 
         if chord == current_chord:
-            current_note = note
+            current_note = note_obj
 
         Draw.draw_chord(pads[proj.get_pad_index(_bar)], chord, STAVE_HEIGHT)
 

@@ -252,3 +252,23 @@ class Project:
                 return idx
 
         return 0
+
+    def paste_clipboard(
+        self, clipboard: list[Chord], current_bar: int, current_chord: Chord
+    ) -> int:
+        """Paste the given list of chords over the current chord. Returns the index of the current chord"""
+        clipboard = [chord.duplicate_chord() for chord in clipboard]
+
+        total_length = self.length_of_chords(clipboard)
+
+        # All pasted chords are inserted into the current bar
+        _bar = self.get_bar(current_bar)
+        idx = _bar.chords.index(current_chord)
+        _bar.chords[idx:idx] = clipboard
+
+        to_delete_chord = _bar.chords[idx + len(clipboard) - 1]
+
+        # Remove chords from chord_list until the space requirements are satisfied
+        self.remove_chords(to_delete_chord, total_length)
+
+        return idx
