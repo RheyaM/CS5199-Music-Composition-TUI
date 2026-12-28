@@ -513,12 +513,13 @@ def create_menu(
 
             case 6:
                 menu.pause()
-                proj = transpose_entire_score(proj, stdscr)
+                new_proj = transpose_entire_score(proj, stdscr)
+                if new_proj is not None:
+                    proj = new_proj
 
             case 7:
                 menu.pause()
-                lilypond_string = Representation.score_to_lilypond(proj)
-                File.export_to_lilypond(file, lilypond_string)
+                File.export_to_lilypond(proj, file, "test")
 
             case 8:
                 menu.pause()
@@ -689,9 +690,10 @@ def shift_visible(score: list[Bar], current_pad_index: int) -> None:
         visible.sort()
 
         total_length = sum([get_pad_height(score, i) for i in range(len(visible))])
-        while total_length > stdscr_height - 6:
+
+        while total_length > stdscr_height - 6 and len(visible) > 1:
             visible.pop(to_remove)
-            total_length = sum([get_pad_height(score, i) for i in range(len(visible))])
+            total_length = sum([get_pad_height(score, i) for i in visible])
 
 
 def get_pad_height(score: list[Bar], pad_index: int) -> int:
@@ -986,8 +988,9 @@ def toggle_note_attribute(proj: Project, attr: str) -> None:
 
     if selected:
         for c in [s[1] for s in selected]:
-            notes_to_toggle.update(c.notes)
-            chords_to_toggle.add(c)
+            if not c.rest:
+                notes_to_toggle.update(c.notes)
+                chords_to_toggle.add(c)
 
     match attr:
         case "#" | "-" | "n":
