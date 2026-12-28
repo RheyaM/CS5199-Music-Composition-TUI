@@ -16,13 +16,15 @@
 5_w19_arrow keys
 6_w14_▲
 7_w16_◀ ▼ ▶
-11_2_Opt-Up to transpose up_ Opt-Down to transpose down
+10_w17_Delete : 
+11_w20_remove a note
+11_2_Opt-Up (Or .) to transpose up, Opt-Down (Or ,) to transpose down
 13_2_SHIFT-Up/Down to transpose by entire octaves at a time
 14_w19_| > | Next Page
 8-13_70_│
 11-13_69_⚪
 6-11_83_│
-9-11_82_⚪
+9-12_82_⚪
 ###
 1_2_Change a chord's length using the [ ] keys
 3-8_7_│
@@ -76,11 +78,41 @@
 12_2_delete the note it is tied to
 14_w19_| > | Next Page
 14_1_| < | Previous Page
+-9-50-2-w53
+1_2_{ and } : Insert rests (of the same length as
+2_2_the current chord)
+4_2_z : Undo                    x : Copy
+6_2_0 : Clear All               v : Paste
+###
+1_2_EXTRA NAVIGATION
+2_2_~*w3
+4_2_SHIFT-Left/SHIFT-Right : Select chords
+6_2_To deselect chords, use the arrow keys (without SHIFT) to revert to regular navigation
+5_91_▲
+6_89_◀ ▼ ▶
+8_2_CMMD-Left (Or |) : Jump to the beginning of the score
+10_2_CMMD-Right (Or \) : Jump to the end of the score
+12_2_Jump to the next row of bars using the arrow keys
+11_53_▲
+12_53_▼
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+###
+1_2_PLAYBACK
+2_2_~*w3
+4_2_You can play and pause your composition with 'p'
+6_2_The playback will start from the current bar (Where your cursor currently sits)
+8_2_The MIDI file created can be found in Exports/, as would an exported PDF. The .txt file where your project
+9_2_is saved can be found in Masterpieces/
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+-3-26-11-w29
+1_1_p : Play/Pause Playback
 ###
 1_2_PROJECT SETTINGS
 2_2_~*w3
 3_2_The time signature, key signature, and bpm of the score can be changed in Project Settings (k)
-5_2_In this menu you can save or load a project, export it as a PDF, musicXML file, or MIDI
+5_2_In this menu you can save or load a project, export it to PDF, musicXML, or MIDI, or transpose all notes.
 14_w19_| > | Next Page
 14_1_| < | Previous Page
 -3-20-7-3
@@ -96,22 +128,13 @@
 -3-24-11-25
 1_1_Change bpm
 -3-24-7-51
-1_1_Export to PDF
+1_1_Transpose entire score
 -3-24-9-51
-1_1_Export to MusicXML
+1_1_Export to PDF
 -3-24-11-51
+1_1_Export to MusicXML
+-3-24-7-77
 1_1_Export to MIDI
-###
-1_2_You can play and pause your composition with 'p'
-3_2_The playback will start from the current bar (Where your cursor currently sits)
-5_2_The MIDI file created can be found in Exports/, as would an exported PDF. The .txt file where your project
-6_2_is saved can be found in Masterpieces/
-14_w19_| > | Next Page
-14_1_| < | Previous Page
--5-26-9-4
-1_1_p : Play/Pause Playback
-2_1_z : Undo
-3_1_0 : Clear All 
 ###
 1_2_WRITING MODE
 2_2_~*w3
@@ -129,5 +152,11 @@
 10_78_❨❩
 7-10_79_│
 12_2_If no length is given, the length of the previous note is used
+14_w19_| > | Next Page
+14_1_| < | Previous Page
+###
+1_2_WRITING MODE
+2_2_~*w3
+3_2_Example:
 14_w15_| > | Exit
 14_1_| < | Previous Page
