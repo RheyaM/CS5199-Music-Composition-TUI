@@ -38,6 +38,7 @@ class Draw:
         "SHIFT-note": "Create Chord",
         "Opt-Up/Down": "Change Pitch",
         "1-8": "Change Length",
+        "{ or }": "Insert rests",
         "p": "Play/Pause Score",
         "0": "Clear All",
         "z": "Undo",
@@ -146,6 +147,8 @@ class Draw:
         note_coords = []
 
         for note in notes:
+            note.pitch = max(2, note.pitch)
+
             note_coords.append(note.pitch)
             if chord.length >= 2:
                 string = "❨❩"
@@ -356,6 +359,8 @@ class Draw:
     ) -> None:
         """Draw bar score[bar_index] onto the stave."""
 
+        open("log.txt", "a").write(f"\nDrawing bar: {bar_index}")
+
         score = proj.score
 
         Draw.MIDDLE_C = Draw.MIDDLE_C
@@ -377,6 +382,11 @@ class Draw:
         for i in range(Draw.MIDDLE_C - 1, Draw.MIDDLE_C + 4, 2):
             pad.addstr(i, start_y, "┠" + ("─" * length) + "┨")
         pad.addstr(Draw.MIDDLE_C + 5, start_y, "┸" + ("─" * length) + "┚")
+        pad.addstr(
+            Draw.MIDDLE_C - 4,
+            start_y,
+            str(bar_index + 1) if bar_index > -1 else str(len(score)),
+        )
 
         if start_y == 0:
             pad.addstr(Draw.MIDDLE_C - 3, start_y, "┎")
@@ -466,6 +476,7 @@ class Draw:
         curses.panel.update_panels()
         curses.doupdate()
 
+        stdscr.keypad(True)
         stdscr.getch()
 
         pan1.hide()
@@ -582,7 +593,7 @@ class Draw:
         menu.items.append(MenuItem("Change Time Signature", menu=menu))
         menu.items.append(MenuItem("Change Key Signature", menu=menu))
         menu.items.append(MenuItem("Change bpm", menu=menu))
-        menu.items.append(MenuItem("Transpose score up", menu=menu))
+        menu.items.append(MenuItem("Transpose entire score", menu=menu))
         menu.items.append(MenuItem("Export to PDF", menu=menu))
         menu.items.append(MenuItem("Export to MusicXML", menu=menu))
         menu.items.append(MenuItem("Export to MIDI", menu=menu))

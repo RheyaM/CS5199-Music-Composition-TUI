@@ -49,6 +49,7 @@ def main_program(stdscr: curses.window) -> None:
     global stdscr_width
     global stdscr_height
     global current_bar
+    global current_note
 
     stdscr_height, stdscr_width = stdscr.getmaxyx()
 
@@ -96,7 +97,12 @@ def main_program(stdscr: curses.window) -> None:
                 remove_note(proj, stave_pad)
 
             case "KEY_UP" | "KEY_DOWN":
-                vertical_navigation(stave_pad, char)
+                next_note = vertical_navigation(char)
+                if next_note is None:
+                    jump_to_next_pad(proj, char)
+                else:
+                    current_note = next_note
+                    Draw.draw_chord(stave_pad, current_chord, STAVE_HEIGHT)
                 change_made = False
 
             case "KEY_RIGHT" | "KEY_LEFT":
@@ -134,22 +140,20 @@ def main_program(stdscr: curses.window) -> None:
                 add_tie(proj)
 
             case "j":
-                s = Representation.score_to_stream(proj, "musicxml")
-                s.transpose(1, inPlace=True)
-                proj = Representation.stream_to_proj(s)
-                set_currents(proj, current_bar, 0, 0)
-                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+                new_proj = transpose_entire_score(proj, stdscr)
+                if new_proj is not None:
+                    proj = new_proj
 
             case "[" | "]":
                 current_bar = increment_lengths(proj, "dec" if char == "[" else "inc")
-                open("log.txt", "a").write(f"\ncurrent_bar at end: {current_bar}")
-
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
             case "{" | "}":
                 current_bar = proj.insert_rests(
                     current_chord, current_chord.length, 0 if char == "{" else 1
                 )
+                if char == "}":
+                    current_chord.tie = False
                 redo_all_pads(proj.score)
                 Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
@@ -215,7 +219,6 @@ def main_program(stdscr: curses.window) -> None:
 
                 elif char.isdigit() and 0 < int(char) <= 8:
                     current_bar = change_lengths(proj, int(char))
-                    open("log.txt", "a").write(f"\ncurrent_bar at end: {current_bar}")
 
                 elif len(char) > 1:
                     open("log.txt", "a").write("\nUnknown char input: " + str(char))
@@ -223,13 +226,13 @@ def main_program(stdscr: curses.window) -> None:
                     continue
 
                 # CMMD - Left: return to the beginning of the score
-                elif ord(char) == 1:
+                elif ord(char) == 1 or char == "|":
                     navigate_away_from(stave_pad)
                     set_currents(proj, 0, 0, 0)
                     shift_visible(proj.score, 0)
 
                 # CMMD - Right: move to the end of the score
-                elif ord(char) == 5:
+                elif ord(char) == 5 or char == "\\":
                     navigate_away_from(stave_pad)
                     set_currents(proj, len(proj.score) - 1, -1, 0)
                     shift_visible(proj.score, len(pads) - 1)
@@ -242,7 +245,7 @@ def main_program(stdscr: curses.window) -> None:
         highlight_selected(proj)
         navigate_to_note(get_current_pad(proj))
 
-        if check_terminal_size():
+        if check_terminal_size(stdscr):
             continue
 
         # if a change was made to the score, the prev_stack should be updated
@@ -312,10 +315,12 @@ def load(file: str, proj: Project, stdscr: curses.window) -> tuple[Project, str]
     return proj, file
 
 
-def check_terminal_size() -> bool:
+def check_terminal_size(stdscr) -> bool:
     """Check the terminal size, displaying 'Terminal size too small' if not large enough. Returns
     true if terminal was too small, false otherwise"""
     if stdscr_height < 20 or stdscr_width < 112:
+        stdscr.clear()
+        stdscr.refresh()
         too_small = curses.newpad(stdscr_height, stdscr_width)
         too_small.addstr(
             stdscr_height // 2,
@@ -424,11 +429,10 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
 
 def string_mode_key_inputs(x: int) -> int:
     """Alternative integer returns for string_mode"""
-    if x == 104 or x == 113:
+    if x in (104, 113):
         raise ExitTextBoxException
-    # if x == 410: This is terminal resizing code
+    # if x == 410: terminal resizing code
 
-    # open("log.txt", "a").write("\nx: " + str(x))
     return File.input_box_key_inputs(x)
 
 
@@ -509,11 +513,7 @@ def create_menu(
 
             case 6:
                 menu.pause()
-                s = Representation.score_to_stream(proj, "musicxml")
-                s.transpose(1, inPlace=True)
-                proj = Representation.stream_to_proj(s)
-                set_currents(proj, current_bar, 0, 0)
-                Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+                proj = transpose_entire_score(proj, stdscr)
 
             case 7:
                 menu.pause()
@@ -533,17 +533,40 @@ def create_menu(
         if time_selection in [-1, 3]
         else int(time_signature_list[time_selection][0])
     )
+
     if new_beats is not None:
         change_time_sig(proj, new_beats)
 
     new_key = None if key_selection in [-1, 12] else key_list[key_selection]
     if new_key is not None:
-        change_key(proj, new_key)
+        change_key(proj, " ".join(new_key.split(" ")[0:2]))
 
     menu.clear_screen()
     menu.exit(0)
-
     return proj, file
+
+
+def transpose_entire_score(proj: Project, stdscr: curses.window) -> Project | None:
+    """Get the desired steps and transpose the entire score"""
+
+    stdscr.clear()
+    stdscr.addstr(
+        stdscr_height - 7, 1, "Input the steps to transpose the score by (-12 to 12)"
+    )
+    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
+    text = File.create_textbox(stdscr_height, stdscr)
+
+    try:
+        text = int(text)
+        s = Representation.score_to_stream(proj, "musicxml")
+        s.transpose(min(max(text, -12), 12), inPlace=True)
+        proj = Representation.stream_to_proj(s)
+        set_currents(proj, current_bar, 0, 0)
+        Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+        return proj
+    except ValueError:
+        return None
 
 
 def change_score_time_sig(proj: Project, time: int) -> list[Bar]:
@@ -616,20 +639,15 @@ def change_to_score(current_chords: list[Chord], new_string: str) -> None:
 
 def set_up_tui(proj: Project, stdscr: curses.window) -> None:
     """Set up curses, stdscr, and the stave pads"""
-
     set_curses_modes(stdscr)
 
     stdscr.clear()
-
     stdscr.addstr(0, 0, "Untitled Project")
 
     # Creating and adding the first stave pad to the screen
     stave_pad: curses.window = curses.newpad(26, 300)
-
     stdscr.refresh()
-
     pads.append(stave_pad)
-
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
@@ -822,14 +840,15 @@ def shift(proj: Project, direction: str) -> None:
 
 
 def redo_all_pads(score: list[Bar]) -> None:
-    """Redo all y values of every bar, beat and chord to get true y values."""
+    """Iterate through the score and re-assign pads"""
 
     end_y = 15
     current_pad = 0
 
     for _bar in score:
         # If the bar doesn't start where the previous ended, shift it left/right
-        if _bar.y != end_y and _bar.pad == current_pad:
+        _bar.pad = current_pad
+        if _bar.y != end_y:
             _bar.shift_bar(end_y - _bar.y)
 
         # If the bar is overflowing, update its pad, y, and endy values
@@ -882,9 +901,6 @@ def increment_lengths(proj: Project, change: str) -> int:
 
     else:
         for _bar, chord in to_change:
-            # index = proj.get_bar(_bar).chords.index(chord)
-            # if index == len(proj.get_bar(_bar).chords) - 1 and chord.rest:
-            #     continue
             if chord.length in (2, 3, 4):
                 chord.length += 1
                 length += 1.0
@@ -906,7 +922,6 @@ def increment_lengths(proj: Project, change: str) -> int:
 def change_lengths(proj: Project, inp: int) -> int:
     """Change the current chord to the length corresponding to the integer input.
     Returns the new current bar"""
-    open("log.txt", "a").write(f"\ncurrent_bar at start: {current_bar}")
 
     if inp == 1:
         new_length = 4.0
@@ -1092,9 +1107,8 @@ def horizontal_navigation(proj: Project, direction: str) -> None:
     shift_visible(score, score[current_bar].pad)
 
 
-def vertical_navigation(pad: curses.window, direction: str) -> None:
+def vertical_navigation(direction: str) -> Note | None:
     """Cursor navigation vertically (within a chord)"""
-    global current_note
     selected.clear()
 
     if direction == "KEY_UP":
@@ -1105,9 +1119,27 @@ def vertical_navigation(pad: curses.window, direction: str) -> None:
     if current_chord and current_note:
         note = current_chord.get_other_note(current_note, add)
         if note is not None:
-            current_note = note
+            return note
 
-    Draw.draw_chord(pad, current_chord, STAVE_HEIGHT)
+    return None
+
+
+def jump_to_next_pad(proj: Project, direction: str) -> None:
+    """Jump to the next pad"""
+    if direction == "KEY_UP":
+        add = -1
+    else:
+        add = 1
+
+    current_pad = proj.get_pad_index(current_bar)
+    new_pad = current_pad + add
+    if 0 <= new_pad < len(pads):
+        navigate_away_from(pads[current_pad])
+        shift_visible(proj.score, new_pad)
+        for idx, _bar in enumerate(proj.score):
+            if _bar.pad == new_pad:
+                set_currents(proj, idx, 0, add if add != 1 else 0)
+                return
 
 
 def transpose_selected_notes(direction: str, change: int):

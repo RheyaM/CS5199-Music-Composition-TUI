@@ -6,7 +6,6 @@ from pathlib import Path
 import lilypond
 from .Objects.Project import Project
 from .Representation import Representation
-from curses import panel
 
 
 class File:
