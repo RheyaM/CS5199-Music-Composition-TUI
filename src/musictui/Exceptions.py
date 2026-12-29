@@ -6,7 +6,7 @@ class InvalidCharException(Exception):
 
     default_message = "An invalid character was input"
 
-    def __init__(self, message=None, ch=None) -> None:
+    def __init__(self, message: str | None = None, ch: str | None = None) -> None:
         super().__init__(message or self.default_message)
         self.ch = ch
 
@@ -14,14 +14,14 @@ class InvalidCharException(Exception):
 class ExitTextBoxException(Exception):
     """Raised when the user inputs h to exit string_mode"""
 
-    def __init__(self, *args) -> None:
+    def __init__(self, *args: object) -> None:
         super().__init__(*args)
 
 
 class NoLengthGivenException(Exception):
     """Raised when no note length is provided in string_mode"""
 
-    def __init__(self, *args) -> None:
+    def __init__(self, *args: object) -> None:
         super().__init__(*args)
 
 
@@ -30,7 +30,7 @@ class InvalidStringFormat(Exception):
 
     default = "String does not match expected format"
 
-    def __init__(self, string=None) -> None:
+    def __init__(self, string: str | None = None) -> None:
         super().__init__(string or self.default)
         self.string = string
 
@@ -38,7 +38,7 @@ class InvalidStringFormat(Exception):
 class EndOfPad(Exception):
     """Raised when the end of the pad is reached during writing"""
 
-    def __init__(self, x=None):
+    def __init__(self, x: int | None = None):
         super().__init__("End of pad reached")
         self.x = x
 

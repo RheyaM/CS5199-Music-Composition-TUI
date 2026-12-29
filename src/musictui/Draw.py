@@ -1,7 +1,7 @@
 import curses
 import math
-from curses import panel
 from cursesmenu import CursesMenu
+from curses.panel import panel
 from cursesmenu.items import MenuItem
 from .Exceptions import EndOfPad
 from .Objects.Bar import Bar
@@ -359,8 +359,6 @@ class Draw:
     ) -> None:
         """Draw bar score[bar_index] onto the stave."""
 
-        open("log.txt", "a").write(f"\nDrawing bar: {bar_index}")
-
         score = proj.score
 
         Draw.MIDDLE_C = Draw.MIDDLE_C
@@ -421,7 +419,7 @@ class Draw:
         Draw.draw_all_ties(score, pads)
 
     @staticmethod
-    def draw_all_ties(score: list[Bar], pads: list[curses.window]):
+    def draw_all_ties(score: list[Bar], pads: list[curses.window]) -> None:
         """Draw ties onto all bars"""
         for _bar in score:
             for chord in _bar.chords:

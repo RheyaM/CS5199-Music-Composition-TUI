@@ -19,10 +19,7 @@ class File:
     ) -> tuple[Project | None, str]:
         """Loading a new score"""
 
-        stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
-        stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-
-        text = File.create_textbox(stdscr_height, stdscr)
+        text = File.get_input("Input your file name", stdscr, stdscr_height)
 
         proj = None
 
@@ -118,10 +115,7 @@ class File:
 
         stdscr.clear()
 
-        stdscr.addstr(stdscr_height - 7, 1, "Input your file name")
-        stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-
-        text = File.create_textbox(stdscr_height, stdscr)
+        text = File.get_input("Input your file name", stdscr, stdscr_height)
         if not os.path.exists("Masterpieces"):
             os.makedirs("Masterpieces")
 
@@ -137,7 +131,16 @@ class File:
         return file
 
     @staticmethod
-    def export_to_lilypond(file: str, string: str) -> None:
+    def get_input(input_msg: str, stdscr: curses.window, stdscr_height: int) -> str:
+        """Create a textbox for user input"""
+        stdscr.addstr(stdscr_height - 7, 1, input_msg)
+        stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
+
+        text = File.create_textbox(stdscr_height, stdscr)
+        return text
+
+    @staticmethod
+    def export_to_lilypond(proj: Project, file: str) -> None:
         """Create a .ly file and PDF using the lilypond library"""
 
         if not os.path.exists("Exports"):
@@ -148,8 +151,9 @@ class File:
         else:
             lilypond_file = "Exports/" + file.replace(".txt", "") + ".ly"
 
+        ly_text = Representation.score_to_lilypond(proj)
         with open(lilypond_file, "w", encoding="utf-8") as myfile:
-            myfile.write(string)
+            myfile.write(ly_text)
 
         subprocess.call(
             [lilypond.executable(), "-o", "Exports/", "--loglevel=NONE", lilypond_file]

@@ -118,16 +118,16 @@ def main_program(stdscr: curses.window) -> None:
                 change_made = False
 
             case "kDN5" | ",":
-                transpose(proj, "down", 1)
+                transpose(proj, 1)
 
             case "kUP5" | ".":
-                transpose(proj, "up", 1)
+                transpose(proj, -1)
 
             case "KEY_SR" | "+":
-                transpose(proj, "up", 7)
+                transpose(proj, -7)
 
             case "KEY_SF" | "=":
-                transpose(proj, "down", 7)
+                transpose(proj, 7)
 
             case "#" | "-" | "n" | "!" | ">":
                 toggle_note_attribute(proj, char)
@@ -274,9 +274,7 @@ def change_bpm(proj: Project, stdscr: curses.window) -> None:
     """Create a textbox for new bpm input"""
     stdscr.clear()
 
-    stdscr.addstr(stdscr_height - 7, 1, "Input the bpm")
-    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-    text = File.create_textbox(stdscr_height, stdscr)
+    text = File.get_input("Input the bpm", stdscr, stdscr_height)
 
     if text.isdigit():
         proj.bpm = min(350, max(20, int(text)))
@@ -472,7 +470,7 @@ def create_menu(
         "F Major (Dm)",
         "Cancel (q)",
     ]
-    time_signature_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
+    time_sig_list = ["2 / 4", "3 / 4", "4 / 4", "Cancel"]
 
     menu = Draw.create_menu()
     time_selection = -1
@@ -498,7 +496,7 @@ def create_menu(
             case 3:
                 menu.pause()
                 time_selection = CursesMenu.get_selection(
-                    time_signature_list, "Select a time signature"
+                    time_sig_list, "Select a time signature"
                 )
 
             case 4:
@@ -519,7 +517,7 @@ def create_menu(
 
             case 7:
                 menu.pause()
-                File.export_to_lilypond(proj, file, "test")
+                File.export_to_lilypond(proj, file)
 
             case 8:
                 menu.pause()
@@ -530,9 +528,7 @@ def create_menu(
                 Representation.score_to_xml_or_midi(proj, file, "midi")
 
     new_beats = (
-        None
-        if time_selection in [-1, 3]
-        else int(time_signature_list[time_selection][0])
+        None if time_selection in [-1, 3] else int(time_sig_list[time_selection][0])
     )
 
     if new_beats is not None:
@@ -551,11 +547,9 @@ def transpose_entire_score(proj: Project, stdscr: curses.window) -> Project | No
     """Get the desired steps and transpose the entire score"""
 
     stdscr.clear()
-    stdscr.addstr(
-        stdscr_height - 7, 1, "Input the steps to transpose the score by (-12 to 12)"
+    text = File.get_input(
+        "Input the steps to transpose the score by (-12 to 12)", stdscr, stdscr_height
     )
-    stdscr.addstr(stdscr_height - 1, 1, "To cancel, leave empty")
-    text = File.create_textbox(stdscr_height, stdscr)
 
     try:
         text = int(text)
@@ -1145,24 +1139,27 @@ def jump_to_next_pad(proj: Project, direction: str) -> None:
                 return
 
 
-def transpose_selected_notes(direction: str, change: int):
-    """Transpose notes in selected"""
-    for chord in [sel[1] for sel in selected]:
+def transpose_selected_notes(change: int) -> None:
+    """Transpose all notes in selected"""
+    chord_list = [sel[1] for sel in selected]
+    for chord in chord_list:
         for note in chord.notes:
-            chord.transpose(direction, change, note, STAVE_HEIGHT)
+            chord.transpose(change, note, STAVE_HEIGHT)
+
+    for idx, chord in enumerate(chord_list[:-1]):
+        if chord.tie and not chord.identical(chord_list[idx + 1]):
+            chord.tie = False
 
 
-# TODO: deal with a note already being in that position
-def transpose(proj: Project, direction: str, change: int) -> None:
+def transpose(proj: Project, change: int) -> None:
     """Change the pitch of the current note"""
 
     if selected:
-        transpose_selected_notes(direction, change)
-        highlight_selected(proj)
+        transpose_selected_notes(change)
         Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
         return
 
-    current_chord.transpose(direction, change, current_note, STAVE_HEIGHT)
+    current_chord.transpose(change, current_note, STAVE_HEIGHT)
 
     # if current/previous note was tied, the tie should be deleted
     if proj.delete_prev_tie(current_bar, current_chord) or current_chord.tie:
@@ -1233,11 +1230,16 @@ def parse_note(proj: Project, note: str) -> None:
         if x is None:
             continue
 
+        tied = chord.tie
+
         if 97 <= note_code <= 103 or chord.rest:
             note_obj = chord.replace_chord(x)
 
         else:
             note_obj = chord.add_note(x)
+
+        if proj.delete_prev_tie(_bar, chord) or tied:
+            Draw.draw_bars_from(proj, pads, max(0, _bar - 1), STAVE_HEIGHT)
 
         if chord == current_chord:
             current_note = note_obj

@@ -13,10 +13,7 @@ class Chord:
         self.staccato = False
         self.accent = False
 
-        if pitch == -1:
-            self.rest = True
-        else:
-            self.rest = False
+        self.rest = pitch == -1
 
         self.tie = False
 
@@ -29,6 +26,7 @@ class Chord:
         new_note = Note(pitch)
         self.notes.append(new_note)
         self.notes = sorted(self.notes, key=lambda x: x.pitch)
+        self.tie = False
 
         return new_note
 
@@ -59,13 +57,8 @@ class Chord:
     def replace_chord(self, pitch: int) -> Note:
         """Replace the current chord with a single note"""
         self.notes = [Note(pitch)]
-        self.staccato = False
-        self.accent = False
-
-        if pitch == -1:
-            self.rest = True
-        else:
-            self.rest = False
+        self.rest = pitch == -1
+        self.tie = False
 
         return self.notes[0]
 
@@ -113,6 +106,8 @@ class Chord:
         while i < len(self.notes):
             if self.notes[i].pitch != next_chord.notes[i].pitch:
                 return False
+            if self.notes[i].attribute != next_chord.notes[i].attribute:
+                return False
             i += 1
 
         return True
@@ -142,16 +137,15 @@ class Chord:
 
         return chords
 
-    def transpose(
-        self, direction: str, change: int, note: Note, stave_height: int
-    ) -> None:
+    def transpose(self, change: int, note: Note, stave_height: int) -> None:
         """Transpose the given note by the given change"""
 
         if not self.rest:
-            if direction == "up":
-                new_pitch = note.pitch - change
-            else:
-                new_pitch = note.pitch + change
+            pitches = [n.pitch for n in self.notes]
+            new_pitch = note.pitch + change
+
+            while new_pitch in pitches and 2 <= new_pitch < stave_height - 2:
+                new_pitch = new_pitch + change
 
             # If new pitch is outside valid stave height
             if new_pitch < 2 or new_pitch >= stave_height - 2:
@@ -159,6 +153,3 @@ class Chord:
 
             note.pitch = new_pitch
             self.notes = sorted(self.notes, key=lambda x: x.pitch)
-
-            # If the chord was tied, it no longer is
-            self.tie = False
