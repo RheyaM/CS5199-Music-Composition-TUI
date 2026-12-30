@@ -538,8 +538,9 @@ def create_menu(
     if new_key is not None:
         change_key(proj, " ".join(new_key.split(" ")[0:2]))
 
-    menu.clear_screen()
-    menu.exit(0)
+    menu.resume()
+    menu.exit()
+
     return proj, file
 
 

@@ -7,7 +7,12 @@ authors = [
     { name = "Rheya Monerasinghe", email = "rm387@st-andrews.ac.uk" }
 ]
 requires-python = ">=3.11"
-dependencies = ["curses-menu", "lilypond", "music21"]
+dependencies = [
+    "curses-menu",
+    "lilypond",
+    "music21",
+    "pygame",
+]
 
 [project.scripts]
 musictui = "musictui:main"
