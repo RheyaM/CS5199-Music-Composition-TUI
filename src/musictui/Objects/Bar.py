@@ -57,24 +57,22 @@ class Bar:
         while chord is not None:
             chord.y = y
 
-            if chord.length == 4:
-                chord.y += 5
-                y += 18
-            elif chord.length == 3:
+            if chord.length < 1:
+                y += 5
+            elif chord.length < 2:
+                y += 6
+            elif chord.length < 3:
+                y += 7
+            elif chord.length < 4:
                 chord.y += 3
                 y = chord.y + 12
-            elif chord.length == 2:
-                y += 7
-
-            elif chord.length == 1:
-                y += 6
-
-            elif chord.length < 1:
-                y += 5
+            else:
+                chord.y += 5
+                y += 16
 
             chord = self.get_next_chord(chord)
 
-        self.endy = y - 2
+        self.endy = y
 
     def empty_bar(self) -> None:
         """Remove all chords from the bar"""
@@ -83,22 +81,6 @@ class Bar:
     def get_last_chord(self) -> Chord:
         """Returns the beat index and chord object of the last chord in the Bar"""
         return self.chords[-1]
-
-    def half_chord(self, chord: Chord) -> tuple[float, int]:
-        """Halve the length of the given chord"""
-        index = self.chords.index(chord)
-
-        if chord.length == 4 or chord.length == 3:
-            chord.length -= 1
-        else:
-            chord.length /= 2
-
-        new_length = chord.length
-
-        if chord.length == 2 or chord.length == 3:
-            new_length = 1
-
-        return new_length, index
 
     def total_length(self, from_chord: Chord | None = None) -> float:
         """Calculate total length of all chords in the bar"""

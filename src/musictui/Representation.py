@@ -1,7 +1,8 @@
-"""Importing regex module"""
+"""Module providing functionality for converting the notation between different formats"""
 
 import re
 import os
+import math
 from music21 import stream, meter, tempo, articulations, instrument, converter
 from music21.stream import Score, Part, Opus
 from music21 import note as note21
@@ -15,11 +16,13 @@ from .Exceptions import (
     InvalidCharException,
     NoLengthGivenException,
     InvalidStringFormat,
+    MissingStringFormat,
+    InvalidLengthFormat
 )
 
 
 class Representation:
-    """Class for converting score to strings and vice versa"""
+    """Class for converting score to different formats and vice versa"""
 
     MIDDLE_C: int = 9
 
@@ -108,7 +111,6 @@ class Representation:
                     else:
                         notestr += str(int(chord.length))
                     current_len = chord.length
-
                 if chord.staccato:
                     notestr += "!"
                 if chord.accent:
@@ -149,35 +151,26 @@ class Representation:
         return note
 
     @staticmethod
-    def extract_project_attributes(string: str) -> list[str]:
+    def extract_project_attributes(string: str) -> tuple[str, str, str, str]:
         """Extract bpm, key and time signature from the string"""
 
-        bpm_match = re.search("BPM:(\d+)\s", string)
-        if bpm_match is None:
-            raise InvalidStringFormat(string="BPM:<bpm>")
+        regex = ["BPM:(\d+)\s", "B:(\d)\s", "K:(.+)\s\|"]
+        errors = ["BPM:<bpm>", "B:<beats>", "K:<key>"]
+        results = ()
 
-        bpm = bpm_match.group(1)
-        notes = string[bpm_match.end(1) + 1 : :]
+        for idx, reg in enumerate(regex):
+            match = re.search(reg, string)
+            if match is None:
+                raise MissingStringFormat(errors[idx])
+            results += (match.group(1),)
+            string = string[match.end(1) + 1 : :]
 
-        beats_match = re.search("B:(\d)\s", string)
-        if beats_match is None:
-            raise InvalidStringFormat(string="B:<beats>")
-
-        beats = beats_match.group(1)
-        notes = string[beats_match.end(1) + 1 : :]
-
-        key_match = re.search("K:(.+)\s|", notes)
-        if key_match is None:
-            raise InvalidStringFormat(string="K:<key>")
-
-        key = key_match.group(1)
-        notes = notes[key_match.end(1) + 1 : :]
-
-        return [bpm, beats, key, notes]
+        results += (string,)
+        return results
 
     @staticmethod
     def string_to_proj(string: str) -> Project:
-        """Parse the given string and create score list"""
+        """Parse the given string and create a Project object"""
 
         score = []
 
@@ -275,12 +268,25 @@ class Representation:
     def extract_length(substring: str) -> tuple[float, str]:
         """Extract the length from a substring beginning with the length"""
 
-        length = re.search("^(\.?[0-9]+).*", substring)
+        length = re.search("^([0-9\.]+).*", substring)
 
         if length:
+            try:
+                length_float = float(length.group(1))
+
+            except:
+                open("log.txt", "a").write(f"\nNot a float {length.group(1)}")
+                raise InvalidLengthFormat(length.group(1))
+
+            if math.frexp(length_float)[0] != 0.5 and math.frexp(length_float / 1.5)[1] != 0.5:
+                open("log.txt", "a").write(f"\nNot a valid length {length_float}")
+                raise InvalidLengthFormat(str(length_float))
+            # try:
             if length.group(1)[0] == ".":
                 return float(length.group(1)), substring[length.end(1) : :]
             return float(length.group(1)), substring[length.end(1) : :]
+            # except:
+            #     raise InvalidLengthFormat(length.group(1))
         if Representation.current_length == 0:
             raise NoLengthGivenException()
         return Representation.current_length, substring
@@ -415,14 +421,16 @@ class Representation:
 
             # Convert to lilypond length convention
             # If the chord is shorter than a crochet
-            if chord.length < 1:
-                lilypond_length = str(int((1 / chord.length) * 4))
+            length = 2.0 ** math.floor(math.log2(chord.length))
+            if length < 1:
+                lilypond_length = str(int((1 / length) * 4))
             else:
-                converted_length = {1: "4", 4: "1", 3: "2.", 2: "2"}.get(
-                    int(chord.length)
-                )
+                converted_length = {1: "4", 4: "1", 3: "2.", 2: "2"}.get(int(length))
                 if converted_length:
                     lilypond_length = converted_length
+
+            if chord.is_dotted():
+                lilypond_length += "."
 
             if lilypond_length != current_length:
                 chordstr += lilypond_length

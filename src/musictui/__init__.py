@@ -15,6 +15,8 @@ from .Exceptions import (
     ExitTextBoxException,
     NoLengthGivenException,
     InvalidStringFormat,
+    MissingStringFormat,
+    InvalidLengthFormat
 )
 
 # MIDDLE_C determines the x-coordinates of most features (rests, notes, treble clef, etc.)
@@ -117,10 +119,10 @@ def main_program(stdscr: curses.window) -> None:
                 shift(proj, "left")
                 change_made = False
 
-            case "kDN5" | ",":
+            case "kDN5" | "(":
                 transpose(proj, 1)
 
-            case "kUP5" | ".":
+            case "kUP5" | ")":
                 transpose(proj, -1)
 
             case "KEY_SR" | "+":
@@ -131,6 +133,9 @@ def main_program(stdscr: curses.window) -> None:
 
             case "#" | "-" | "n" | "!" | ">":
                 toggle_note_attribute(proj, char)
+
+            case ".":
+                make_dotted(proj)
 
             case "l":
                 proj, file = load(file, proj, stdscr)
@@ -270,6 +275,31 @@ def main_program(stdscr: curses.window) -> None:
         stave_pad = get_current_pad(proj)
 
 
+def make_dotted(proj: Project) -> None:
+    """Make all selected chords dotted. Rests do not get dotted"""
+
+    if selected:
+        to_dot = selected
+    else:
+        to_dot = [(current_bar, current_chord)]
+
+    total_length = 0.0
+    for _bar, chord in to_dot:
+        if chord.rest or chord.tie or chord.length == 0.0625:
+            continue
+        total_length += chord.dot()
+
+    new_bar = proj.remove_chords(to_dot[-1][1], total_length)
+    set_currents(proj, new_bar)
+    proj.redo_all_ys()
+    redo_all_pads(proj.score)
+    Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
+
+    # TODO: fix score to string
+    # TODO: fix string to score
+    # TODO: add dotted to lilypond representation
+
+
 def change_bpm(proj: Project, stdscr: curses.window) -> None:
     """Create a textbox for new bpm input"""
     stdscr.clear()
@@ -354,6 +384,7 @@ def clear_all(proj: Project) -> None:
 
     proj.clear_project()
     set_currents(proj, 0, 0, 0)
+    shift_visible(proj.score, 0)
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
 
 
@@ -399,9 +430,13 @@ def string_mode(proj: Project, stdscr: curses.window) -> Project:
             exception_win = Draw.draw_exception(
                 stdscr, stdscr_height - 8, "No length given"
             )
-        except InvalidStringFormat as err:
+        except MissingStringFormat as err:
             exception_win = Draw.draw_exception(
-                stdscr, stdscr_height - 8, "Missing string\nformat: " + str(err.string)
+                stdscr, stdscr_height - 8, str(err.string)
+            )
+        except InvalidLengthFormat as err:
+            exception_win = Draw.draw_exception(
+                stdscr, stdscr_height - 8, str(err.string)
             )
 
     for _bar in proj.score:
@@ -587,6 +622,7 @@ def change_time_sig(proj: Project, time: int) -> None:
     proj.beats = time
 
     redo_all_pads(proj.score)
+    set_currents(proj, 0, 0, 0)
     shift_visible(proj.score, 0)
 
     Draw.draw_entire_score(proj, pads, STAVE_HEIGHT)
@@ -886,24 +922,19 @@ def increment_lengths(proj: Project, change: str) -> int:
     length = 0.0
 
     if change == "dec":
-        total_length = 0.0
+        length = 0.0
         for _bar, chord in to_change:
             if chord.tie or chord.length <= 0.0625:
                 continue
-            new_length, index = proj.get_bar(_bar).half_chord(chord)
-            total_length += new_length
+            new_length = chord.half_chord()
+            length += new_length
 
-        proj.insert_rests(chord, total_length, 1)
+        proj.insert_rests(chord, length, 1)
         proj.redo_bar_lengths(proj.beats)
 
     else:
         for _bar, chord in to_change:
-            if chord.length in (2, 3, 4):
-                chord.length += 1
-                length += 1.0
-            else:
-                length += chord.length
-                chord.length *= 2
+            length += chord.double_length()
 
         proj.remove_chords(to_change[-1][1], length)
 
@@ -934,6 +965,8 @@ def change_lengths(proj: Project, inp: int) -> int:
 
     total_length = 0.0
     for _bar, chord in to_change:
+        if chord.tie:
+            continue
         total_length += new_length - chord.length
         chord.length = new_length
 

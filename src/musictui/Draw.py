@@ -120,15 +120,21 @@ class Draw:
             pad.addstr(Draw.MIDDLE_C + 1, y, "╱")
             pad.addstr(Draw.MIDDLE_C + 2, y, "╲")
             pad.addstr(Draw.MIDDLE_C + 3, y, "C")
+            if chord.is_dotted():
+                pad.addstr(Draw.MIDDLE_C + 1, y + 1, "•")
 
         elif chord.length < 1:
-            subdivision = 1 / chord.length
+            length = 2.0 ** math.floor(math.log2(chord.length))
+            subdivision = 1 / length
             lines = math.log(subdivision, 2)
             for i in range(int(lines)):
                 pad.addstr(Draw.MIDDLE_C + i, y, "⚈")
 
             for i in range(4):
                 pad.addstr(Draw.MIDDLE_C + i, y + 1, "|")
+
+            if chord.is_dotted():
+                pad.addstr(Draw.MIDDLE_C, y + 2, "•")
 
         elif chord.length == 4:
             pad.addstr(Draw.MIDDLE_C - 1, y, "▃▃")
@@ -182,7 +188,8 @@ class Draw:
             case "n":
                 pad.addstr(x, y - 1, "♮", curses.A_BOLD)
 
-        if chord.length == 3:
+        # mantissa = abs(math.frexp(chord.length / 1.5)[0])
+        if chord.is_dotted():
             pad.addstr(x, y + 2, "•")
 
     @staticmethod
@@ -301,7 +308,8 @@ class Draw:
                     pad.addstr(x, side, "│")
 
         if chord.length < 1:
-            subdivision = 1 / chord.length
+            length = 2.0 ** math.floor(math.log2(chord.length))
+            subdivision = 1 / length
             lines = int(math.log(subdivision, 2))
 
             if furthestdist > 0:  # on the right, going up (at the top)
@@ -436,7 +444,7 @@ class Draw:
         curses.textpad.rectangle(stdscr, x - 1, 0, x + 2, 21)
         stdscr.refresh()
 
-        exception_win.addstr(0, 0, message)
+        exception_win.addstr(0, 0, message[0:39])
         exception_win.refresh()
 
         return exception_win

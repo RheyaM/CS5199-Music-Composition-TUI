@@ -42,5 +42,16 @@ class EndOfPad(Exception):
         super().__init__("End of pad reached")
         self.x = x
 
+class InvalidLengthFormat(InvalidStringFormat):
+    """Raised when the length in the string representation is not valid"""
+
+    def __init__(self, string: str | None = None) -> None:
+        super().__init__("Invalid length: " + string)
+
+class MissingStringFormat(InvalidStringFormat):
+    """Raised when a mandatory part of the string representation is missing"""
+
+    def __init__(self, string: str | None = None) -> None:
+        super().__init__("Missing String Format: " + string)
 
 # Future Exceptions to go here

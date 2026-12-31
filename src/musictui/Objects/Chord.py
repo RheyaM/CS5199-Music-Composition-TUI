@@ -124,16 +124,21 @@ class Chord:
             new_chord = self.duplicate_chord()
             new_length = float(math.floor(length))
             if new_length == 0.0:
-                power = math.log(length, 2)
-                if power.is_integer():
+                mantissa = math.frexp(length)[0]
+                if mantissa == 0.5:
+                    new_length = length
+                elif math.frexp(length / 1.5)[0] == 0.5:
                     new_length = length
                 else:
+                    power = math.log(length, 2)
                     new_length = 2.0 ** math.floor(power)
 
             new_chord.length = new_length
             length -= new_length
 
             chords.append(new_chord)
+            self.length = chords[0].length
+            chords[0] = self
 
         return chords
 
@@ -153,3 +158,52 @@ class Chord:
 
             note.pitch = new_pitch
             self.notes = sorted(self.notes, key=lambda x: x.pitch)
+
+    def dot(self) -> float:
+        """Dot the current chord"""
+        # Check if already dotted
+        if self.is_dotted():
+            return 0
+
+        half_length = self.length / 2
+        self.length *= 1.5
+        return half_length
+
+    def is_dotted(self) -> bool:
+        """Returns True if chord is already dotted"""
+        if abs(math.frexp(self.length / 1.5)[0]) == 0.5:
+            return True
+        return False
+
+    def half_chord(self) -> float:
+        """Halve the length of the given chord, or set to the closest power of 2"""
+        if self.tie or self.length <= 0.0625:
+            return 0
+        original = self.length
+
+        if self.length in (3, 4):
+            self.length -= 1
+            return 1
+
+        if self.is_dotted():
+            self.length = 2.0 ** (math.frexp(self.length)[1])
+        self.length /= 2
+
+        return original - self.length
+
+    def double_length(self) -> float:
+        """Double the length of the chord, or set to the closest power of 2"""
+        original = self.length
+
+        if self.tie:
+            return 0
+
+        if self.length in (2, 3, 4):
+            self.length += 1
+            return 1
+
+        if self.is_dotted():
+            self.length = 2.0 ** (math.frexp(self.length)[1] - 1)
+        self.length *= 2
+
+        return self.length - original
